@@ -128,7 +128,7 @@ For supported framework integration, install the corresponding extra. CrewAI and
 
 ## Example catalog — 41 governance examples
 
-| # | File | Jurisdiction / Domain | Frameworks Enforced |
+| # | File | Jurisdiction / Domain | Illustrated Controls |
 |---|------|----------------------|---------------------|
 | 01 | `01_basic_policy_enforcement.py` | Cross-industry | FERPA, HIPAA, GDPR, GLBA |
 | 02 | `02_crewai_guard.py` | Multi-agent | CrewAI EnterpriseActionGuard |
@@ -209,7 +209,7 @@ For supported framework integration, install the corresponding extra. CrewAI and
 | CrewAI | `EnterpriseActionGuard` | Security quarantined; native support suspended |
 | LangChain | `GovernanceCallbackHandler` | `callbacks.on_retriever_end` |
 | LlamaIndex | `GovernedQueryEngine` | Policy checks around query execution |
-| Google ADK | `ADKPolicyGuard` | `before_model_callback` / `before_tool_callback` — BigQuery audit sink |
+| Google ADK | `ADKPolicyGuard` | Selected callback checks validated with stubs; optional buffered BigQuery sink |
 | AutoGen | Legacy object wrapper/API retained | Security quarantined; native SDK install unsupported |
 | Semantic Kernel | `GovernedKernelPlugin` | SK Plugin interface |
 | Haystack 2.x | `GovernedHaystackComponent` | Related standalone filter: [`ferpa-haystack`](https://github.com/ashutoshrana/haystack-ferpa-filter) on PyPI |
@@ -283,14 +283,19 @@ pipeline.connect("retriever.documents", "ferpa_filter.documents")
 
 ## Google ADK Integration
 
-**`ADKPolicyGuard`** — drop-in compliance layer for Google Agent Development Kit agents. Enforces FERPA, HIPAA, GDPR, GLBA, EU AI Act, and OWASP Agentic AI Top 10 2026 through ADK native `before_model_callback`, `before_agent_callback`, and `before_tool_callback` hooks. Supports BigQuery audit sink and multi-agent governance (Orchestrator → sub-agent authorization propagation).
+**`ADKPolicyGuard`** supplies application-configured content and tool checks
+through model and tool callbacks, and logs agent invocation start in the
+before-agent callback. The repository tests these boundaries using SDK stubs
+and a fake BigQuery client. They do not qualify a live ADK or BigQuery deployment,
+propagate end-to-end authorization, or establish compliance with any framework.
 
-```python
-from regulated_ai_governance.adapters.google_adk_adapter import ADKPolicyGuard, Regulation
-
-guard = ADKPolicyGuard(regulations=[Regulation.FERPA, Regulation.HIPAA], agent_id="my-agent")
-agent = LlmAgent(before_model_callback=guard.before_model_callback, ...)
-```
+Install `google-adk` separately if integrating this adapter. The optional
+`BigQueryAuditSink` also needs `google-cloud-bigquery`. Its in-memory buffer is
+not a durable audit acknowledgement. An indexed partial rejection raises
+`BigQueryAuditDeliveryError` and retains only the rejected rows; ambiguous
+outcomes retain the whole batch and require reconciliation before retrying.
+Use the [audit guarantees](docs/AUDIT_GUARANTEES.md) to distinguish the core
+guard's acknowledged sink boundary from this adapter's buffered delivery.
 
 ---
 

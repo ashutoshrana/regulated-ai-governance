@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import re
 import uuid
 from abc import ABC, abstractmethod
@@ -61,8 +60,6 @@ except ImportError:  # pragma: no cover
     LlmRequest = Any  # type: ignore[assignment,misc]
     LlmResponse = Any  # type: ignore[assignment,misc]
     types = None  # type: ignore[assignment]
-
-logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -180,15 +177,19 @@ class ConsoleAuditSink(AuditSink):
         pass
 
 
+class BigQueryAuditDeliveryError(RuntimeError):
+    """BigQuery returned row errors or an unusable acknowledgement."""
+
+
 class BigQueryAuditSink(AuditSink):
     """
-    Production sink — streams audit records to a BigQuery table.
+    Buffer audit records in memory for a BigQuery streaming insert.
 
-    Matches the audit architecture used in JARVIS and ASTRUM deployments:
-    Cloud Logging → BigQuery for long-term storage and Looker Studio dashboards.
-
-    Schema: regulated_ai_governance.adk_audit_log
-    Partition: timestamp (DATE)
+    Call flush at the end of the workload to deliver any remaining records.
+    A successful write below the batch threshold is not a durable acknowledgement.
+    Indexed row errors leave only rejected rows buffered; ambiguous results
+    retain the entire batch. Stable insert IDs offer best-effort deduplication,
+    not exactly-once delivery. Reconcile uncertain delivery before retrying.
 
     Args:
         project:   GCP project ID
@@ -231,10 +232,28 @@ class BigQueryAuditSink(AuditSink):
             return
         client = self._get_client()
         table_ref = f"{self.project}.{self.dataset}.{self.table}"
-        errors = client.insert_rows_json(table_ref, self._buffer)
-        if errors:
-            logger.error("BigQuery audit write errors: %s", errors)
-        self._buffer.clear()
+        batch = list(self._buffer)
+        errors = client.insert_rows_json(
+            table_ref,
+            batch,
+            row_ids=[row["record_id"] for row in batch],
+            skip_invalid_rows=True,
+        )
+        if not isinstance(errors, list):
+            raise BigQueryAuditDeliveryError("BigQuery audit outcome is unknown; batch retained")
+
+        rejected: set[int] = set()
+        for error in errors:
+            index = error.get("index") if isinstance(error, dict) else None
+            if type(index) is not int or not 0 <= index < len(batch):
+                raise BigQueryAuditDeliveryError("BigQuery audit outcome is unknown; batch retained")
+            rejected.add(index)
+
+        self._buffer[: len(batch)] = [row for index, row in enumerate(batch) if index in rejected]
+        if rejected:
+            raise BigQueryAuditDeliveryError(
+                f"BigQuery rejected {len(rejected)} of {len(batch)} audit records; rejected records retained"
+            )
 
 
 # ---------------------------------------------------------------------------

@@ -36,6 +36,7 @@ from regulated_ai_governance.adapters.google_adk_adapter import (
     ADKMultiAgentGovernance,
     ADKPolicyGuard,
     AuditRecord,
+    BigQueryAuditDeliveryError,
     BigQueryAuditSink,
     ConsoleAuditSink,
     OWASPAgenticGuard,
@@ -360,6 +361,54 @@ class TestBigQueryAuditSink:
         sink.write(AuditRecord(agent_id="b"))
         sink.flush()
         assert len(sink._buffer) == 0
+
+    def test_partial_rejection_retries_only_rejected_row_with_same_id(self):
+        sink = BigQueryAuditSink(project="test-project")
+        client = MagicMock()
+        client.insert_rows_json.side_effect = [
+            [{"index": 1, "errors": [{"message": "private row diagnostic"}]}],
+            [],
+        ]
+        sink._client = client
+        for name in ("accepted-a", "retry-b", "accepted-c"):
+            sink.write(AuditRecord(agent_id=name, record_id=name))
+
+        with pytest.raises(BigQueryAuditDeliveryError, match="rejected 1 of 3") as exc:
+            sink.flush()
+        assert "private row diagnostic" not in str(exc.value)
+        assert [row["record_id"] for row in sink._buffer] == ["retry-b"]
+        sink.flush()
+
+        first, second = client.insert_rows_json.call_args_list
+        assert first.kwargs == {
+            "row_ids": ["accepted-a", "retry-b", "accepted-c"],
+            "skip_invalid_rows": True,
+        }
+        assert second.kwargs == {"row_ids": ["retry-b"], "skip_invalid_rows": True}
+        assert [row["record_id"] for row in second.args[1]] == ["retry-b"]
+        assert not sink._buffer
+
+    @pytest.mark.parametrize("reply", [None, [{"index": 0}, {"index": 2}], [{"index": True}], [{}]])
+    def test_unusable_acknowledgement_retains_entire_batch(self, reply):
+        sink = BigQueryAuditSink(project="test-project")
+        sink._client = MagicMock()
+        sink._client.insert_rows_json.return_value = reply
+        sink.write(AuditRecord(record_id="a"))
+        sink.write(AuditRecord(record_id="b"))
+
+        with pytest.raises(BigQueryAuditDeliveryError, match="outcome is unknown"):
+            sink.flush()
+        assert [row["record_id"] for row in sink._buffer] == ["a", "b"]
+
+    def test_transport_failure_retains_entire_batch(self):
+        sink = BigQueryAuditSink(project="test-project")
+        sink._client = MagicMock()
+        sink._client.insert_rows_json.side_effect = TimeoutError()
+        sink.write(AuditRecord(record_id="a"))
+
+        with pytest.raises(TimeoutError):
+            sink.flush()
+        assert [row["record_id"] for row in sink._buffer] == ["a"]
 
     def test_flush_empty_buffer_no_call(self):
         sink = BigQueryAuditSink(project="test-project")

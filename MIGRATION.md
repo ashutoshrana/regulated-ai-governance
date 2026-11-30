@@ -6,7 +6,7 @@ The CrewAI extra is removed from package metadata and `[all]` because its SDK gr
 
 ## Python support by installation path
 
-The core package remains supported on Python 3.10+. `llama-index`, `autogen`, `semantic-kernel` and `all` require Python 3.11+ because the patched Pillow 13 / dnspython 2.9 dependency versions no longer support 3.10. These fixed dependencies are unconditional: requesting an affected extra on Python 3.10 fails dependency resolution rather than silently omitting its SDK or selecting an affected older fallback. The native SDK CI matrix for these paths runs on Python 3.11 and 3.12. Other extras and core tests retain their declared Python 3.10 support.
+The core package remains supported on Python 3.10+. `llama-index`, `semantic-kernel` and `all` require Python 3.11+ because the patched Pillow 13 / dnspython 2.9 dependency versions no longer support 3.10. These fixed dependencies are unconditional: requesting an affected extra on Python 3.10 fails dependency resolution rather than silently omitting its SDK or selecting an affected older fallback. See [CI](.github/workflows/ci.yml) for the SDKs actually exercised; an install extra does not by itself establish native coverage.
 
 ## Category and audit boundary migration (0.47.0)
 
@@ -40,3 +40,15 @@ Existing missing-metadata and review behavior is unchanged: wrappers raise only
 on `DENIED`. Explicitly stop and route `REQUIRES_HUMAN_REVIEW` before executing
 an action. These duck-typed examples are not qualified SDK integrations or a
 production security boundary. See [scope](docs/agentic-security-trends-2026.md).
+
+## Google ADK BigQuery audit delivery (unreleased)
+
+`BigQueryAuditSink.flush()` and `write()` when it triggers a flush can now
+raise `BigQueryAuditDeliveryError` for indexed row rejections or an unusable
+acknowledgement, rather than silently dropping errors. An indexed partial
+rejection leaves only the rejected rows buffered. An ambiguous outcome retains
+the batch; reconcile the destination by record ID before allowing another
+flush, including a flush triggered by a later write. Transport exceptions
+still propagate. Insertion IDs offer best-effort deduplication, not exactly-once
+delivery. Callers must handle these failures and explicitly flush pending
+records at shutdown; this in-memory adapter is not a durable audit sink.
