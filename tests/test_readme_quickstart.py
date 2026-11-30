@@ -15,3 +15,9 @@ def test_api_reference_llamaindex_example_executes():
     section = reference.split("### LlamaIndex", 1)[1]
     code = section.split("```python\n", 1)[1].split("```", 1)[0]
     exec(compile(code, "docs/api-reference.md", "exec"), {})
+
+
+def test_getting_started_quickstart():
+    guide = (Path(__file__).resolve().parents[1] / "docs" / "getting-started.md").read_text()
+    code = guide.split("```python\n", 1)[1].split("```", 1)[0]
+    exec(compile(code, "docs/getting-started.md", "exec"), {})

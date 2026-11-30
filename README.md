@@ -9,7 +9,7 @@ Find published releases on [PyPI](https://pypi.org/project/regulated-ai-governan
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Downloads](https://img.shields.io/pypi/dm/regulated-ai-governance.svg)](https://pypi.org/project/regulated-ai-governance/)
 
-**Governance framework for AI agents and RAG systems in regulated environments — 41 examples, 25 jurisdictions, 10 AI frameworks, 2,631 tests.**
+**Governance framework for AI agents and RAG systems in regulated environments.**
 
 Policy enforcement, audit logging, and compliance orchestration for AI systems that must satisfy FERPA, HIPAA, GDPR, EU AI Act, APPI, MAS FEAT, and 15+ additional regulatory frameworks.
 
@@ -329,10 +329,10 @@ Read [CONTRIBUTING.md](./CONTRIBUTING.md) and [GOVERNANCE.md](./GOVERNANCE.md). 
 
 | Library | Focus | Coverage |
 |---------|-------|---------|
-| [enterprise-rag-patterns](https://github.com/ashutoshrana/enterprise-rag-patterns) | What to retrieve | 50 sectors · 65 regulations · 1,901 tests |
-| [ferpa-haystack](https://github.com/ashutoshrana/haystack-ferpa-filter) | Haystack-native FERPA filter | Standalone Haystack 2.x component · 25 tests |
-| **regulated-ai-governance** | What agents may do | 41 governance examples · 25 jurisdictions · 2,631 tests |
-| [integration-automation-patterns](https://github.com/ashutoshrana/integration-automation-patterns) | How data flows | 43 patterns · schema registry · GraphQL · 1,865 tests |
+| [enterprise-rag-patterns](https://github.com/ashutoshrana/enterprise-rag-patterns) | What to retrieve | Retrieval-layer policy filters |
+| [ferpa-haystack](https://github.com/ashutoshrana/haystack-ferpa-filter) | Haystack-native FERPA filter | Standalone Haystack 2.x component |
+| **regulated-ai-governance** | What agents may do | Action policies · audit records · SDK adapters |
+| [integration-automation-patterns](https://github.com/ashutoshrana/integration-automation-patterns) | How data flows | Integration patterns · schema registry · GraphQL |
 
 ---
 
