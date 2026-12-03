@@ -6,7 +6,8 @@ against an ``ActionPolicy`` before execution. Denied actions raise
 ``PermissionError``; escalated actions route to the configured escalation
 sink while still permitting or blocking according to ``block_on_escalation``.
 
-Legacy object-wrapper API retained; native AutoGen SDK installation is security quarantined.
+Deprecated. microsoft/autogen is archived. Native installation stays quarantined.
+Use ``integrations.maf.PolicyMiddleware.as_native()`` instead.
 
 Installation:
     See SECURITY.md and MIGRATION.md; no supported AutoGen installation extra.
@@ -29,12 +30,20 @@ Usage::
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable
 from typing import Any
 
 from regulated_ai_governance.agent_guard import GovernedActionGuard
 from regulated_ai_governance.audit import GovernanceAuditRecord
 from regulated_ai_governance.policy import ActionPolicy
+
+_AUTOGEN_DEPRECATION = (
+    "AutoGen wrappers are deprecated. microsoft/autogen is archived and the autogen "
+    "install extra stays security-quarantined. Use "
+    "regulated_ai_governance.integrations.maf.PolicyMiddleware.as_native() with the maf extra "
+    "(agent-framework-core). Microsoft Agent Framework 1.0 is the supported successor."
+)
 
 
 class GovernedAutoGenAgent:
@@ -81,6 +90,7 @@ class GovernedAutoGenAgent:
         Returns:
             A ``GovernedAutoGenAgent`` wrapping the provided agent.
         """
+        warnings.warn(_AUTOGEN_DEPRECATION, DeprecationWarning, stacklevel=2)
         guard = GovernedActionGuard(
             policy=policy,
             regulation=regulation,

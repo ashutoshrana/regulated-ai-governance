@@ -8,7 +8,7 @@ integrations/haystack, pii_detector, consent, lineage.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -196,6 +196,15 @@ class _FakeAutoGenAgent:
 class TestGovernedAutoGenAgent:
     def _policy(self) -> ActionPolicy:
         return ActionPolicy(allowed_actions={"fetch_record"}, require_all_allowed=True)
+
+    def test_wrap_warns_that_autogen_is_archived(self) -> None:
+        with pytest.warns(DeprecationWarning, match="archived"):
+            GovernedAutoGenAgent.wrap(
+                agent=_FakeAutoGenAgent("advisor"),
+                policy=self._policy(),
+                regulation="FERPA",
+                actor_id="stu-alice",
+            )
 
     def test_permitted_tool_executes(self) -> None:
         agent = GovernedAutoGenAgent.wrap(
@@ -504,7 +513,7 @@ class TestConsentRecord:
         assert not r.is_active()
 
     def test_expired_consent_not_active(self) -> None:
-        past = datetime.now(timezone.utc) - timedelta(days=1)
+        past = datetime.now(UTC) - timedelta(days=1)
         r = ConsentRecord.grant(
             subject_id="stu-alice",
             purpose="ai_tutoring",

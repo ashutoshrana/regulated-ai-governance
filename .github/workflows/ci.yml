@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.10 is legacy compatibility; 3.14 exercises the maintained core runtime.
-        python-version: ["3.10", "3.11", "3.12", "3.14"]
+        # 3.10 reached end of life on 1 October 2026. 3.14 exercises the newest core runtime.
+        python-version: ["3.11", "3.12", "3.14"]
 
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -121,9 +121,45 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.11"
-      - run: pip install -e '.[dev,maf]'
+      - run: pip install -e '.[dev,maf]' 'agent-framework-core==1.26.0'
       - run: pytest tests/test_skill.py::test_native_skill_factory -k "maf and not (maf_policy and audit_only)" --junitxml=native-factories.xml
       - run: python -c 'import xml.etree.ElementTree as E; assert all(int(s.get("skipped", "0")) == 0 for s in E.parse("native-factories.xml").iter("testsuite"))'
+
+  native-crewai:
+    runs-on: ubuntu-latest
+    env:
+      CREWAI_TELEMETRY_ENABLED: "false"
+      OTEL_SDK_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev,crewai]'
+      - run: pytest tests/test_skill.py::test_native_skill_factory -k "crewai and not missing_optional" --junitxml=native-crewai.xml
+      - run: python -c 'import xml.etree.ElementTree as E; assert all(int(s.get("skipped", "0")) == 0 for s in E.parse("native-crewai.xml").iter("testsuite"))'
+
+  native-google-adk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev,google-adk]'
+      - run: pytest tests/test_google_adk_sdk_boundary.py tests/test_google_adk_adapter.py --junitxml=native-adk.xml
+      - run: python -c 'import xml.etree.ElementTree as E; assert all(int(s.get("skipped", "0")) == 0 for s in E.parse("native-adk.xml").iter("testsuite"))'
+
+  native-langchain-middleware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev,langchain-agent]'
+      - run: pytest tests/test_langchain_middleware.py --junitxml=native-langchain-middleware.xml
+      - run: python -c 'import xml.etree.ElementTree as E; assert all(int(s.get("skipped", "0")) == 0 for s in E.parse("native-langchain-middleware.xml").iter("testsuite"))'
 
   build-check:
     name: Build Check

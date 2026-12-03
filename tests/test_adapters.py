@@ -275,6 +275,10 @@ class TestEnterpriseActionGuard:
 
 
 class TestPolicyEnforcingAgent:
+    def test_init_warns_that_autogen_is_archived(self) -> None:
+        with pytest.warns(DeprecationWarning, match="archived"):
+            PolicyEnforcingAgent(agent=_StubAutoGenAgent("advisor"), policy=_allow_policy("advisor"))
+
     def test_permitted_agent_generates_reply(self) -> None:
         agent = _StubAutoGenAgent("advisor")
         wrapped = PolicyEnforcingAgent(

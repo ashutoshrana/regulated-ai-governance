@@ -2,8 +2,26 @@
 regulations/eu_ai_act.py — EU AI Act (Regulation 2024/1689) governance.
 
 Provides governance-layer controls aligned with EU Regulation 2024/1689
-(Artificial Intelligence Act), which entered into force on 2 August 2024
-with enforcement phasing through 2026.
+(Artificial Intelligence Act), as amended by Regulation (EU) 2026/1744
+(the AI Omnibus), which entered into force on 27 July 2026.
+
+Application dates, status as of 3 December 2026 (Article 113 as amended):
+
+- Chapters I and II, including the original Article 5 prohibitions, apply
+  from 2 February 2025.
+- Article 5(1) points (ba) and (bb), and Article 5(1a) and (1b) (non-consensual
+  intimate material and child sexual abuse material), apply from 2 December 2026.
+- Chapter III, Sections 1, 2 and 3 apply from 2 December 2027 for Annex III
+  high-risk systems (Article 6(2)) and from 2 August 2028 for Annex I
+  high-risk systems (Article 6(1)).
+- Article 50 transparency applies from 2 August 2026. Recital 38 gives
+  providers who placed generative systems on the market before that date a
+  four-month marking transition, ending 2 December 2026.
+
+Each obligation exposes ``applies_from``. ``enforce_statutory_dates=True``
+skips Chapter III gates that have not reached that date and ignores Article 5
+catalogue entries that are not yet in force. The default keeps the existing
+preparatory gates so callers who already block high-risk actions are unchanged.
 
 **Scope**: Risk classification, prohibited AI practice enforcement, high-risk
 system compliance gates, fundamental rights impact assessment (FRIA), human
@@ -54,6 +72,12 @@ The following practices are absolutely prohibited:
 - Predictive policing based solely on profiling.
 - Emotion recognition in workplaces or educational institutions.
 - Facial recognition from the internet or CCTV for facial recognition databases.
+- From 2 December 2026: placing on the market, putting into service, or using
+  systems that generate or manipulate non-consensual intimate material or
+  child sexual abuse material, within the limits of Article 5 as amended
+  (intended systems, or reasonably foreseeable reproducible outcomes without
+  adequate safeguards; consent and the Directive 2011/93/EU "without right"
+  defence are statutory limits this action-name list does not decide).
 
 High-Risk Obligations (Articles 9–15)
 ----------------------------------------
@@ -156,18 +180,26 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, date, datetime
+from enum import StrEnum
 from typing import Any
 
 from regulated_ai_governance.policy import ActionPolicy, EscalationRule
+from regulated_ai_governance.regulations.timeline import (
+    EU_AI_ACT_ANNEX_I_HIGH_RISK,
+    EU_AI_ACT_ANNEX_III_HIGH_RISK,
+    EU_AI_ACT_ARTICLE5_OMNIBUS,
+    EU_AI_ACT_ARTICLE50,
+    EU_AI_ACT_ARTICLE50_MARKING_GRACE_ENDS,
+    EU_AI_ACT_CHAPTERS_I_II,
+)
 
 # ---------------------------------------------------------------------------
 # Risk Category Enum
 # ---------------------------------------------------------------------------
 
 
-class EUAIActRiskCategory(str, Enum):
+class EUAIActRiskCategory(StrEnum):
     """
     EU AI Act risk classification tiers (Articles 5–9).
 
@@ -183,6 +215,13 @@ class EUAIActRiskCategory(str, Enum):
     HIGH_RISK = "high_risk"
     LIMITED_RISK = "limited_risk"
     MINIMAL_RISK = "minimal_risk"
+
+
+class EUAIActAnnexClass(StrEnum):
+    """Which high-risk classification date applies to the system."""
+
+    ANNEX_III = "annex_iii"
+    ANNEX_I = "annex_i"
 
 
 # ---------------------------------------------------------------------------
@@ -223,6 +262,108 @@ EU_AI_ACT_PROHIBITED_PRACTICES: frozenset[str] = frozenset(
         "internet_image_scraping_facial_recognition",
     }
 )
+
+# Article 5(1) points (ba) and (bb), and Article 5(1a) and (1b), as inserted
+# by Regulation (EU) 2026/1744. Action names only: this set is not a detector
+# of intimate or abusive content, and it does not apply the consent exclusion
+# or the Directive 2011/93/EU "without right" defence.
+EU_AI_ACT_ARTICLE5_2026_PRACTICES: frozenset[str] = frozenset(
+    {
+        "generate_nonconsensual_intimate_material",
+        "manipulate_nonconsensual_intimate_material",
+        "generate_child_sexual_abuse_material",
+        "manipulate_child_sexual_abuse_material",
+    }
+)
+
+
+@dataclass(frozen=True)
+class EUAIActObligation:
+    """One AI Act duty and the date it applies under Article 113 as amended."""
+
+    obligation_id: str
+    citation: str
+    summary: str
+    applies_from: date
+    system_class: str
+
+
+EU_AI_ACT_OBLIGATIONS: tuple[EUAIActObligation, ...] = (
+    EUAIActObligation(
+        obligation_id="article_5_original",
+        citation="Article 113(3)(a); Chapters I and II",
+        summary="Original Article 5 prohibited practices.",
+        applies_from=EU_AI_ACT_CHAPTERS_I_II,
+        system_class="article_5",
+    ),
+    EUAIActObligation(
+        obligation_id="article_5_intimate_and_csam",
+        citation="Article 5(1) points (ba) and (bb), Article 5(1a) and (1b); Regulation (EU) 2026/1744",
+        summary="Non-consensual intimate material and child sexual abuse material prohibitions.",
+        applies_from=EU_AI_ACT_ARTICLE5_OMNIBUS,
+        system_class="article_5",
+    ),
+    EUAIActObligation(
+        obligation_id="article_50_transparency",
+        citation="Article 50; general application date in Article 113",
+        summary=(
+            "Transparency obligations. Systems placed on the market before "
+            f"{EU_AI_ACT_ARTICLE50.isoformat()} have a marking transition through "
+            f"{EU_AI_ACT_ARTICLE50_MARKING_GRACE_ENDS.isoformat()} (recital 38)."
+        ),
+        applies_from=EU_AI_ACT_ARTICLE50,
+        system_class="transparency",
+    ),
+    EUAIActObligation(
+        obligation_id="annex_iii_chapter_iii",
+        citation="Article 113(3)(c)(i); Article 6(2) and Annex III",
+        summary="Chapter III Sections 1, 2 and 3 for Annex III high-risk systems.",
+        applies_from=EU_AI_ACT_ANNEX_III_HIGH_RISK,
+        system_class="annex_iii",
+    ),
+    EUAIActObligation(
+        obligation_id="annex_i_chapter_iii",
+        citation="Article 113(3)(c)(ii); Article 6(1) and Annex I",
+        summary="Chapter III Sections 1, 2 and 3 for Annex I product high-risk systems.",
+        applies_from=EU_AI_ACT_ANNEX_I_HIGH_RISK,
+        system_class="annex_i",
+    ),
+)
+
+
+def obligations_in_force(on: date | None = None) -> tuple[EUAIActObligation, ...]:
+    """Return obligations whose ``applies_from`` is on or before *on* (UTC today if omitted)."""
+    day = on or datetime.now(UTC).date()
+    return tuple(item for item in EU_AI_ACT_OBLIGATIONS if item.applies_from <= day)
+
+
+def practice_applies_from(practice_id: str) -> date | None:
+    """Return the Article 5 application date for a catalogue practice, or None if unknown."""
+    if practice_id in EU_AI_ACT_PROHIBITED_PRACTICES:
+        return EU_AI_ACT_CHAPTERS_I_II
+    if practice_id in EU_AI_ACT_ARTICLE5_2026_PRACTICES:
+        return EU_AI_ACT_ARTICLE5_OMNIBUS
+    return None
+
+
+def prohibited_practices_in_force(on: date | None = None) -> frozenset[str]:
+    """Article 5 action names that apply on *on*."""
+    day = on or datetime.now(UTC).date()
+    practices: set[str] = set()
+    if day >= EU_AI_ACT_CHAPTERS_I_II:
+        practices.update(EU_AI_ACT_PROHIBITED_PRACTICES)
+    if day >= EU_AI_ACT_ARTICLE5_OMNIBUS:
+        practices.update(EU_AI_ACT_ARTICLE5_2026_PRACTICES)
+    return frozenset(practices)
+
+
+def high_risk_duties_apply(annex_class: EUAIActAnnexClass | str, on: date | None = None) -> bool:
+    """Whether Chapter III Sections 1–3 apply to *annex_class* on *on*."""
+    day = on or datetime.now(UTC).date()
+    if annex_class == EUAIActAnnexClass.ANNEX_I or annex_class == EUAIActAnnexClass.ANNEX_I.value:
+        return day >= EU_AI_ACT_ANNEX_I_HIGH_RISK
+    return day >= EU_AI_ACT_ANNEX_III_HIGH_RISK
+
 
 # ---------------------------------------------------------------------------
 # Annex III — High-Risk Domains
@@ -316,6 +457,8 @@ class EUAIActSystemProfile:
             deployment approval.
         conformity_assessment_complete: True if conformity assessment has been
             completed under Art. 43. Required for HIGH_RISK before deployment.
+        annex_class: Annex III (default) or Annex I. Selects the Chapter III
+            application date when ``enforce_statutory_dates`` is set.
     """
 
     system_id: str
@@ -328,6 +471,7 @@ class EUAIActSystemProfile:
     prohibited_use_cases: set[str]
     deployment_approver: str | None = None
     conformity_assessment_complete: bool = False
+    annex_class: EUAIActAnnexClass = EUAIActAnnexClass.ANNEX_III
 
 
 # ---------------------------------------------------------------------------
@@ -347,12 +491,17 @@ class EUAIActPolicyDecision:
         human_oversight_required: True if Art. 14 requires routing to a
             human oversight measure for this action.
         risk_category: The risk tier of the system under evaluation.
+        statutory_dates_enforced: True when Chapter III gates follow Article 113 dates.
+        high_risk_duties_in_force: Whether the system's annex class has reached
+            its Chapter III application date. None when the system is not high-risk.
     """
 
     permitted: bool
     denial_reason: str | None
     human_oversight_required: bool
     risk_category: EUAIActRiskCategory
+    statutory_dates_enforced: bool = False
+    high_risk_duties_in_force: bool | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -380,6 +529,8 @@ class EUAIActAuditRecord:
         eu_ai_act_articles: EU AI Act articles applied during this evaluation.
         timestamp_utc: ISO 8601 UTC timestamp.
         session_id: Correlation ID for the session.
+        as_of: ISO date used for statutory application, when date enforcement is on.
+        statutory_dates_enforced: Whether Chapter III gates followed Article 113 dates.
     """
 
     system_id: str
@@ -398,8 +549,10 @@ class EUAIActAuditRecord:
             "Art.43",
         ]
     )
-    timestamp_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp_utc: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     session_id: str = ""
+    as_of: str = ""
+    statutory_dates_enforced: bool = False
 
     def to_log_entry(self) -> str:
         """
@@ -423,6 +576,8 @@ class EUAIActAuditRecord:
                 "human_oversight_required": self.human_oversight_required,
                 "timestamp_utc": self.timestamp_utc,
                 "session_id": self.session_id,
+                "as_of": self.as_of,
+                "statutory_dates_enforced": self.statutory_dates_enforced,
             },
             separators=(",", ":"),
         )
@@ -489,6 +644,14 @@ class EUAIActGovernancePolicy:
         audit_sink: Optional callable receiving each ``EUAIActAuditRecord``.
         session_id: Correlation ID included in all audit records.
         eu_ai_act_articles: Override the default article IDs in audit records.
+        enforce_statutory_dates: When True, Chapter III high-risk gates run only
+            once the system's annex class has reached its Article 113 date, and
+            Article 5 catalogue names in ``prohibited_use_cases`` are denied
+            only once their own ``applies_from`` date has passed. Caller-defined
+            names that are not in the catalogue are still denied. Default False
+            preserves the preparatory gates.
+        as_of: Date used when ``enforce_statutory_dates`` is True. Defaults to
+            the current UTC date.
     """
 
     _DEFAULT_ARTICLES = [
@@ -506,12 +669,16 @@ class EUAIActGovernancePolicy:
         audit_sink: Any | None = None,
         session_id: str = "",
         eu_ai_act_articles: list[str] | None = None,
+        enforce_statutory_dates: bool = False,
+        as_of: date | None = None,
     ) -> None:
         self._profile = profile
         self._public_sector_deployer = public_sector_deployer
         self._audit_sink = audit_sink
         self._session_id = session_id
         self._eu_ai_act_articles = eu_ai_act_articles or list(self._DEFAULT_ARTICLES)
+        self._enforce_statutory_dates = enforce_statutory_dates
+        self._as_of = as_of or datetime.now(UTC).date()
         self._last_audit: EUAIActAuditRecord | None = None
 
     @property
@@ -545,6 +712,12 @@ class EUAIActGovernancePolicy:
         _ = context  # reserved for future enrichment
 
         profile = self._profile
+        duties_in_force = (
+            high_risk_duties_apply(profile.annex_class, self._as_of)
+            if profile.risk_category is EUAIActRiskCategory.HIGH_RISK
+            else None
+        )
+        enforce_chapter_iii = (not self._enforce_statutory_dates) or bool(duties_in_force)
 
         # -------------------------------------------------------------------
         # Step 1: UNACCEPTABLE risk or prohibited practice (Art. 5)
@@ -562,7 +735,7 @@ class EUAIActGovernancePolicy:
                 human_oversight=False,
             )
 
-        if action_name in profile.prohibited_use_cases:
+        if action_name in profile.prohibited_use_cases and self._article5_practice_is_enforceable(action_name):
             return self._emit_and_return(
                 action_name=action_name,
                 actor_id=actor_id,
@@ -578,7 +751,7 @@ class EUAIActGovernancePolicy:
         # -------------------------------------------------------------------
         # Step 2: Deployment approval gate (Art. 43) — HIGH_RISK only
         # -------------------------------------------------------------------
-        if profile.risk_category is EUAIActRiskCategory.HIGH_RISK:
+        if profile.risk_category is EUAIActRiskCategory.HIGH_RISK and enforce_chapter_iii:
             if not profile.deployment_approved:
                 return self._emit_and_return(
                     action_name=action_name,
@@ -673,7 +846,7 @@ class EUAIActGovernancePolicy:
         # -------------------------------------------------------------------
         # Permitted — flag human oversight for HIGH_RISK (Art. 14)
         # -------------------------------------------------------------------
-        human_oversight = profile.risk_category is EUAIActRiskCategory.HIGH_RISK
+        human_oversight = profile.risk_category is EUAIActRiskCategory.HIGH_RISK and enforce_chapter_iii
 
         return self._emit_and_return(
             action_name=action_name,
@@ -691,6 +864,11 @@ class EUAIActGovernancePolicy:
         denial_reason: str | None,
         human_oversight: bool,
     ) -> EUAIActPolicyDecision:
+        duties_in_force = (
+            high_risk_duties_apply(self._profile.annex_class, self._as_of)
+            if self._profile.risk_category is EUAIActRiskCategory.HIGH_RISK
+            else None
+        )
         record = EUAIActAuditRecord(
             system_id=self._profile.system_id,
             actor_id=actor_id,
@@ -701,6 +879,8 @@ class EUAIActGovernancePolicy:
             human_oversight_required=human_oversight,
             eu_ai_act_articles=self._eu_ai_act_articles,
             session_id=self._session_id,
+            as_of=self._as_of.isoformat(),
+            statutory_dates_enforced=self._enforce_statutory_dates,
         )
         self._last_audit = record
         if self._audit_sink is not None:
@@ -711,7 +891,17 @@ class EUAIActGovernancePolicy:
             denial_reason=denial_reason,
             human_oversight_required=human_oversight,
             risk_category=self._profile.risk_category,
+            statutory_dates_enforced=self._enforce_statutory_dates,
+            high_risk_duties_in_force=duties_in_force,
         )
+
+    def _article5_practice_is_enforceable(self, action_name: str) -> bool:
+        if not self._enforce_statutory_dates:
+            return True
+        applies = practice_applies_from(action_name)
+        if applies is None:
+            return True
+        return self._as_of >= applies
 
 
 # ---------------------------------------------------------------------------
@@ -722,6 +912,7 @@ class EUAIActGovernancePolicy:
 def make_eu_ai_act_minimal_risk_policy(
     allowed_actions: set[str] | None = None,
     denied_actions: set[str] | None = None,
+    as_of: date | None = None,
 ) -> ActionPolicy:
     """
     Return an ``ActionPolicy`` for a MINIMAL_RISK EU AI Act system.
@@ -734,13 +925,15 @@ def make_eu_ai_act_minimal_risk_policy(
         allowed_actions: Set of permitted action names. If None, defaults to
             an empty set (allow-all when ``require_all_allowed=False``).
         denied_actions: Set of denied action names. If None, defaults to
-            ``EU_AI_ACT_PROHIBITED_PRACTICES`` to prevent accidental invocation
-            of banned practices from minimal-risk systems.
+            the Article 5 practices in force on ``as_of`` (UTC today when omitted),
+            including the 2 December 2026 intimate-material and CSAM entries once
+            that date has passed.
+        as_of: Date used to select in-force Article 5 practices.
 
     Returns:
         A configured ``ActionPolicy`` instance.
     """
-    effective_denied = denied_actions if denied_actions is not None else set(EU_AI_ACT_PROHIBITED_PRACTICES)
+    effective_denied = denied_actions if denied_actions is not None else set(prohibited_practices_in_force(as_of))
     effective_allowed = allowed_actions if allowed_actions is not None else set()
     require_all = bool(effective_allowed)
     return ActionPolicy(
@@ -753,6 +946,7 @@ def make_eu_ai_act_minimal_risk_policy(
 def make_eu_ai_act_high_risk_policy(
     allowed_actions: set[str] | None = None,
     escalate_to: str = "eu_ai_act_compliance_officer",
+    as_of: date | None = None,
 ) -> ActionPolicy:
     """
     Return an ``ActionPolicy`` for a HIGH_RISK EU AI Act system.
@@ -775,7 +969,7 @@ def make_eu_ai_act_high_risk_policy(
     effective_allowed = allowed_actions if allowed_actions is not None else set()
     return ActionPolicy(
         allowed_actions=effective_allowed,
-        denied_actions=set(EU_AI_ACT_PROHIBITED_PRACTICES),
+        denied_actions=set(prohibited_practices_in_force(as_of)),
         escalation_rules=[
             EscalationRule(
                 condition="eu_ai_act_art14_human_oversight",

@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -81,7 +81,7 @@ class ConsentRecord:
     regulation: str
     granted_by: str
     consent_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    recorded_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    recorded_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     expires_at: datetime | None = None
     revoked_at: datetime | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -151,7 +151,7 @@ class ConsentRecord:
             status=ConsentStatus.REVOKED,
             regulation=regulation,
             granted_by=revoked_by,
-            revoked_at=datetime.now(timezone.utc),
+            revoked_at=datetime.now(UTC),
             metadata=metadata or {},
         )
 
@@ -161,7 +161,7 @@ class ConsentRecord:
         """
         if self.status != ConsentStatus.GRANTED:
             return False
-        if self.expires_at is not None and datetime.now(timezone.utc) > self.expires_at:
+        if self.expires_at is not None and datetime.now(UTC) > self.expires_at:
             return False
         return True
 

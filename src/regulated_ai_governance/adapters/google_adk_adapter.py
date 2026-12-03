@@ -29,7 +29,11 @@ Usage:
         before_tool_callback=guard.before_tool_callback,
     )
 
-Compatible with regulated-ai-governance v0.44.0+
+Compatible with regulated-ai-governance v0.44.0+.
+
+ADK 2.x still exposes ``before_model_callback``, ``before_agent_callback`` and
+``before_tool_callback`` on ``LlmAgent``. ``as_adk_plugin`` wraps the same guard
+in ``BasePlugin`` for runners that register plugins instead of per-agent callbacks.
 """
 
 from __future__ import annotations
@@ -40,8 +44,8 @@ import re
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 # Google ADK imports — guarded for environments without ADK installed
@@ -67,7 +71,7 @@ except ImportError:  # pragma: no cover
 # ---------------------------------------------------------------------------
 
 
-class Regulation(str, Enum):
+class Regulation(StrEnum):
     """Supported regulatory frameworks."""
 
     # US Education
@@ -106,7 +110,7 @@ class AuditRecord:
     """Immutable compliance audit entry generated for every agent interaction."""
 
     record_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     # Agent identity
     agent_id: str = ""
@@ -768,3 +772,34 @@ class ADKMultiAgentGovernance:
                 block_on_ferpa=self.block_on_ferpa,
             )
         return orchestrator_guard, sub_guards
+
+
+def as_adk_plugin(guard: ADKPolicyGuard, name: str = "regulated-ai-governance") -> Any:
+    """Return a Google ADK ``BasePlugin`` that delegates to *guard*.
+
+    Agent callbacks stay the per-agent surface. This plugin is the global
+    registration path: ``before_tool_callback`` and ``before_model_callback``
+    forward to the same guard methods. Requires ``google-adk``.
+    """
+    if not ADK_AVAILABLE:
+        raise ImportError(
+            "google-adk is required for the plugin bridge. "
+            "Install with: pip install 'regulated-ai-governance[google-adk]'"
+        )
+    from google.adk.plugins.base_plugin import BasePlugin
+
+    class GovernancePlugin(BasePlugin):
+        def before_tool_callback(
+            self,
+            *,
+            tool: Any,
+            tool_args: dict[str, Any],
+            tool_context: Any,
+        ) -> dict[str, Any] | None:
+            tool_name = getattr(tool, "name", "unknown_tool")
+            return guard.before_tool_callback(tool_context, str(tool_name), tool_args)
+
+        def before_model_callback(self, *, callback_context: Any, llm_request: Any) -> Any:
+            return guard.before_model_callback(callback_context, llm_request)
+
+    return GovernancePlugin(name=name)

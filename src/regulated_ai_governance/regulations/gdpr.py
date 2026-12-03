@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from regulated_ai_governance.policy import ActionPolicy, EscalationRule
@@ -117,7 +117,7 @@ class GDPRSubjectRequest:
     request_type: str  # "access" | "erasure"
     request_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     regulation: str = "GDPR"
-    requested_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    requested_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def response_deadline(self) -> datetime:
@@ -125,7 +125,7 @@ class GDPRSubjectRequest:
 
         return datetime.fromtimestamp(
             self.requested_at.timestamp() + 30 * 86400,
-            tz=timezone.utc,
+            tz=UTC,
         )
 
 
@@ -155,7 +155,7 @@ class GDPRProcessingRecord:
     recipients: list[str]
     retention_days: int
     record_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def to_ropa_dict(self) -> dict[str, Any]:
         """Return a dict representation suitable for a Record of Processing Activities."""

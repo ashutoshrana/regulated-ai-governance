@@ -6,8 +6,12 @@ version. It describes local examples, not mandatory OWASP requirements or certif
 ## Authoritative taxonomy
 
 Source: [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/),
-published 2025-12-09; category identifiers cross-checked against the
+published 2025-12-09; category identifiers cross-checked against the official list and the
 [OWASP risk-assessment playbook](https://github.com/OWASP/secure-agent-playbook/blob/main/plugins/ai-security-skills/plays/agentic-ai-risk-assess.md).
+The separate OWASP Top 10 for LLM Applications 2026 (project page dated
+3 August 2026) is mapped in `regulations/owasp_llm.py`. Legacy 2025 identifiers
+remain on `OWASPLLMRisk`. The 2026 ranks are `OWASPLLM2026Risk`, including
+Excessive Agency at LLM03:2026 and Hidden Context Exposure at LLM08:2026.
 
 | ID | Category | Related local example checks |
 |---|---|---|

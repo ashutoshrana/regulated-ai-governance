@@ -200,48 +200,60 @@ class TestOMBM2410Filter:
 
 
 class TestEO14110Filter:
-    def test_standard_approved_with_conditions(self, m):
+    def test_current_evaluation_does_not_deny_a_rescinded_order(self, m):
         f = m.EO14110Filter()
-        ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.STANDARD)
+        ctx = _ctx(
+            m,
+            eo14110_risk_tier=m.EO14110RiskTier.DUAL_USE_FOUNDATION,
+            red_team_assessment_completed=False,
+            tevv_framework_applied=False,
+            pre_deployment_safety_testing_done=False,
+        )
         result = f.evaluate(ctx)
         assert result.decision == m.PublicSectorGovernanceDecision.APPROVED_WITH_CONDITIONS
-        assert any("STANDARD" in c for c in result.conditions)
+        assert result.is_denied is False
+        note = " ".join(result.conditions)
+        assert "rescission" in note.lower() or "rescinded" in note.lower()
+        assert "EO 14148" in note
+        assert "does not itself preempt" in note
+        assert m.EO_14110_RESCINDED_ON.isoformat() == "2025-01-20"
+        assert m.EO_14365_ISSUED_ON.isoformat() == "2025-12-11"
 
-    def test_high_risk_no_safety_testing_denied(self, m):
-        f = m.EO14110Filter()
+    def test_historical_high_risk_no_safety_testing_denied(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
         ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.HIGH_RISK, pre_deployment_safety_testing_done=False)
         result = f.evaluate(ctx)
         assert result.decision == m.PublicSectorGovernanceDecision.DENIED
         assert any("safety" in finding.lower() for finding in result.findings)
 
-    def test_high_risk_with_safety_testing_approved_with_conditions(self, m):
-        f = m.EO14110Filter()
+    def test_historical_high_risk_with_safety_testing_approved_with_conditions(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
         ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.HIGH_RISK)
         result = f.evaluate(ctx)
         assert result.decision == m.PublicSectorGovernanceDecision.APPROVED_WITH_CONDITIONS
         assert any("quarterly" in c.lower() for c in result.conditions)
 
-    def test_dual_use_no_red_team_denied(self, m):
-        f = m.EO14110Filter()
+    def test_historical_dual_use_no_red_team_denied(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
         ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.DUAL_USE_FOUNDATION, red_team_assessment_completed=False)
         result = f.evaluate(ctx)
         assert result.decision == m.PublicSectorGovernanceDecision.DENIED
         assert any("red-team" in finding.lower() for finding in result.findings)
 
-    def test_dual_use_no_tevv_denied(self, m):
-        f = m.EO14110Filter()
+    def test_historical_dual_use_no_tevv_denied(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
         ctx = _ctx(
             m,
             eo14110_risk_tier=m.EO14110RiskTier.DUAL_USE_FOUNDATION,
             red_team_assessment_completed=True,
             tevv_framework_applied=False,
-        )  # noqa: E501
+        )
         result = f.evaluate(ctx)
         assert result.decision == m.PublicSectorGovernanceDecision.DENIED
         assert any("TEVV" in finding for finding in result.findings)
 
-    def test_dual_use_fully_compliant_approved(self, m):
-        f = m.EO14110Filter()
+    def test_historical_dual_use_fully_compliant_approved(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
         ctx = _ctx(
             m,
             eo14110_risk_tier=m.EO14110RiskTier.DUAL_USE_FOUNDATION,
@@ -251,20 +263,17 @@ class TestEO14110Filter:
         result = f.evaluate(ctx)
         assert result.decision == m.PublicSectorGovernanceDecision.APPROVED
 
-    def test_safety_critical_no_tevv_denied(self, m):
-        f = m.EO14110Filter()
-        ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.SAFETY_CRITICAL, tevv_framework_applied=False)
-        result = f.evaluate(ctx)
-        assert result.decision == m.PublicSectorGovernanceDecision.DENIED
+    def test_historical_safety_critical_gaps_denied(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
+        no_tevv = f.evaluate(_ctx(m, eo14110_risk_tier=m.EO14110RiskTier.SAFETY_CRITICAL, tevv_framework_applied=False))
+        no_test = f.evaluate(
+            _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.SAFETY_CRITICAL, pre_deployment_safety_testing_done=False)
+        )
+        assert no_tevv.decision == m.PublicSectorGovernanceDecision.DENIED
+        assert no_test.decision == m.PublicSectorGovernanceDecision.DENIED
 
-    def test_safety_critical_no_safety_testing_denied(self, m):
-        f = m.EO14110Filter()
-        ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.SAFETY_CRITICAL, pre_deployment_safety_testing_done=False)
-        result = f.evaluate(ctx)
-        assert result.decision == m.PublicSectorGovernanceDecision.DENIED
-
-    def test_safety_critical_fully_compliant_approved(self, m):
-        f = m.EO14110Filter()
+    def test_historical_safety_critical_fully_compliant_approved(self, m):
+        f = m.EO14110Filter(enforce_historical=True)
         ctx = _ctx(
             m,
             eo14110_risk_tier=m.EO14110RiskTier.SAFETY_CRITICAL,
@@ -457,13 +466,14 @@ class TestPublicSectorGovernanceOrchestrator:
         report = orch.evaluate(ctx)
         assert report.final_decision != m.PublicSectorGovernanceDecision.DENIED
 
-    def test_dual_use_no_red_team_denied(self, m):
+    def test_dual_use_missing_red_team_is_not_denied_after_rescission(self, m):
         orch = m.PublicSectorGovernanceOrchestrator()
         ctx = _ctx(m, eo14110_risk_tier=m.EO14110RiskTier.DUAL_USE_FOUNDATION, red_team_assessment_completed=False)
         report = orch.evaluate(ctx)
-        assert report.final_decision == m.PublicSectorGovernanceDecision.DENIED
+        assert report.final_decision != m.PublicSectorGovernanceDecision.DENIED
         eo_layer = next(lr for lr in report.layer_results if lr.layer == "EO_14110")
-        assert eo_layer.is_denied
+        assert eo_layer.is_denied is False
+        assert any("NIST" in condition for condition in eo_layer.conditions)
 
     def test_nist_none_denied_regardless_of_other_layers(self, m):
         orch = m.PublicSectorGovernanceOrchestrator()

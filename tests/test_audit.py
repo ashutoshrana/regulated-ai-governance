@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import timezone
+from datetime import UTC
 
 from regulated_ai_governance.audit import GovernanceAuditRecord
 
@@ -29,7 +29,7 @@ class TestGovernanceAuditRecord:
 
     def test_timestamp_is_utc(self):
         record = GovernanceAuditRecord(regulation="HIPAA", actor_id="emp-001", action_name="read_phi", permitted=False)
-        assert record.timestamp.tzinfo == timezone.utc
+        assert record.timestamp.tzinfo == UTC
 
     def test_to_log_entry_is_json_serializable(self):
         record = GovernanceAuditRecord(

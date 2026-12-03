@@ -12,7 +12,7 @@ Integration modules (import from the named submodule unless exported below)
 - ``dspy.GovernedDSPyModule`` / ``GovernedDSPyPipeline`` — no qualified native SDK extra
 - ``semantic_kernel.GovernedKernelPlugin`` — SK integration
 - ``maf.PolicyMiddleware`` — MAF middleware with ``as_native()`` bridge
-- ``langchain.GovernanceCallbackHandler`` / ``FERPAComplianceCallbackHandler``
+- ``langchain.GovernanceCallbackHandler`` / ``GovernanceAgentMiddleware`` / ``FERPAComplianceCallbackHandler``
 - ``haystack.GovernedHaystackComponent`` / ``make_haystack_policy_guard``
 - ``llama_index.GovernedQueryEngine`` / ``PolicyWorkflowGuard`` / ``PolicyWorkflowEvent``
 

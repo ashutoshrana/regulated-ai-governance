@@ -28,14 +28,14 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 # ---------------------------------------------------------------------------
 # Enumerations
 # ---------------------------------------------------------------------------
 
 
-class DORAICTRiskLevel(str, Enum):
+class DORAICTRiskLevel(StrEnum):
     """ICT risk level classifications for DORA third-party assessments (Art. 28)."""
 
     CRITICAL = "critical"
@@ -44,7 +44,7 @@ class DORAICTRiskLevel(str, Enum):
     LOW = "low"
 
 
-class DORAICTCapabilityArea(str, Enum):
+class DORAICTCapabilityArea(StrEnum):
     """
     ICT capability areas from DORA Article 9 risk management framework.
 

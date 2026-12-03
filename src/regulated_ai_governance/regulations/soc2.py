@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -135,7 +135,7 @@ class SOC2ControlTestResult:
     finding: str
     tested_by: str
     result_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    tested_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    tested_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def to_audit_evidence_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable dict suitable for SOC 2 audit evidence packages."""

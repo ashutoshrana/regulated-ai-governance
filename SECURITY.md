@@ -42,12 +42,21 @@ This library does **not** manage authentication, network access, or cryptography
 
 **Regulatory Note:** If you discover a bypass in FERPA, HIPAA, or GLBA policy enforcement logic — even theoretical — treat it as a **critical** vulnerability and report immediately via the Security Advisory channel. Do not publish proof-of-concept code publicly.
 
-## Dependency quarantine for this release
+## Dependency review for this release
 
-CrewAI integrations are unsupported and security quarantined. Their optional installation extras and aggregate `all` membership are removed; adapter modules and existing APIs remain for compatibility. Do not interpret a pip unknown-extra warning as successful SDK installation. Existing environments can retain old SDK dependencies, so create a clean environment when adopting the supported installation paths.
+CrewAI is installable again as the `crewai` extra (`crewai>=1.15.42,<1.16`, Python `<3.14`). ChromaDB is not part of that extra. On 3 December 2026, `pip-audit` with no CVE ignore list reported no known vulnerabilities for:
 
-Restore support only after identifying a compatible dependency graph, auditing each supported extra and the all/dev unions on Python 3.10 and 3.12 without CVE ignores, and running native boundary tests without counting skipped tests as support. Record package versions and unresolved findings. Dependency scanners report known advisories; a clear scan does not establish absence of vulnerabilities or deployment security. Third-party attribution, licenses and history are preserved.
+- crewai 1.15.48 (ChromaDB absent, `opentelemetry-api` 1.45.3) on Python 3.12.3 and, after upgrading the audit environment's own setuptools off 79.0.1, on Python 3.11.18
+- google-adk 2.15.1 (`opentelemetry-api` 1.45.2) on the same two interpreters, with the same setuptools note on 3.11
+- langchain 1.5.2 (`langchain-core` 1.9.0) on Python 3.12.3
+- the combined `all` extra, including CrewAI and Google ADK, on Python 3.12.3
+
+The only 3.11 findings were the virtual environment's installer, setuptools 79.0.1 (PYSEC-2026-3447 and GHSA-xmj3-9gf7-h52w), which is not a CrewAI or ADK requirement. The 3.11 combined `all` resolution was not scanned. A clear scan does not establish absence of vulnerabilities or deployment security.
+
+Do not install `crewai[chromadb]`. Chromadb 1.5.9 remains outside this extra.
+
+Python 3.10 is no longer a supported cell: it reached end of life on 1 October 2026. Re-audit extras on each supported Python before treating a new SDK release as qualified. Record package versions and unresolved findings. Third-party attribution, licenses and history are preserved.
 
 ## Legacy AutoGen install quarantine (0.47.0)
 
-The `autogen` extra is removed: the advertised pyautogen 0.4 minimum brings DiskCache with unresolved advisories, while current pyautogen releases target a different AgentChat API. A direct-package advisory lookup returning no findings does not clear that transitive graph. Existing object wrappers and callable APIs remain for compatibility, but native SDK installation/support is quarantined. Do not treat an unknown-extra pip warning as SDK installation or migrate silently to a different agent API. No licenses or third-party history are removed. Restoration requires a reviewed clean dependency graph and native boundary tests for the actual supported API.
+The `autogen` extra is removed. The advertised pyautogen 0.4 minimum brings DiskCache with unresolved advisories, and current pyautogen releases target a different AgentChat API. `microsoft/autogen` is archived, so it receives no security fixes. Wrappers emit `DeprecationWarning` and remain callable. The supported path is Microsoft Agent Framework (`maf` extra, `PolicyMiddleware.as_native()`). Do not treat an unknown-extra pip warning as SDK installation. No licenses or third-party history are removed. The AutoGen extra is not a restoration candidate while the project is archived.

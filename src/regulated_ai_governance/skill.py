@@ -429,6 +429,59 @@ class GovernanceAuditSkill:
 
         return SkillCallbackHandler()
 
+    def as_langchain_middleware(self, actor_id: str = "", model_action: str | None = None) -> Any:
+        """Return a LangChain 1.x ``AgentMiddleware`` that gates tools before they run.
+
+        Requires the ``langchain`` package (``pip install 'langchain>=1.2,<2'``),
+        not only the ``langchain`` extra's ``langchain-core`` dependency. A
+        denial is a ``ToolMessage``. Pair ``HumanInTheLoopMiddleware`` and a
+        checkpointer when the application needs to pause and resume.
+        """
+        try:
+            from langchain.agents.middleware import AgentMiddleware
+            from langchain.messages import AIMessage, ToolMessage
+        except ImportError as exc:
+            raise ImportError(
+                "LangChain AgentMiddleware requires the langchain package on Python 3.11+. "
+                "Install with: pip install 'langchain>=1.2,<2'."
+            ) from exc
+
+        from regulated_ai_governance.integrations.langchain import _tool_call_field
+
+        skill = self
+
+        def _denial(action_name: str) -> str | None:
+            permitted = object()
+            result = skill.audit_action(action_name, lambda: permitted, actor_id=actor_id)
+            if result is not permitted:
+                return str(result)
+            return None
+
+        class SkillGovernanceMiddleware(AgentMiddleware):
+            def wrap_tool_call(self, request: Any, handler: Callable[..., Any]) -> Any:
+                denial = _denial(_tool_call_field(request, "name", "unknown_tool"))
+                if denial is not None:
+                    return ToolMessage(
+                        content=denial,
+                        tool_call_id=_tool_call_field(request, "id", ""),
+                        status="error",
+                    )
+                return handler(request)
+
+            async def awrap_tool_call(self, request: Any, handler: Callable[..., Any]) -> Any:
+                return self.wrap_tool_call(request, handler)
+
+            def before_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+                _ = (state, runtime)
+                if not model_action:
+                    return None
+                denial = _denial(model_action)
+                if denial is None:
+                    return None
+                return {"messages": [AIMessage(content=denial)], "jump_to": "end"}
+
+        return SkillGovernanceMiddleware()
+
     def as_crewai_tool(
         self,
         action_name: str,
