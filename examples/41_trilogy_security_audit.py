@@ -200,15 +200,15 @@ class TrilogySystemProfile:
         Ref: OWASP ASI02, MITRE ATLAS T0060
     agent_agent_identity_enforced : bool
         Each agent presents a verified identity credential before execution.
-        Ref: OWASP ASI08
+        Ref: OWASP ASI03 Identity & Privilege Abuse
     agent_privilege_escalation_prevented : bool
         Agents cannot acquire permissions beyond those granted at
         instantiation; privilege escalation vectors are blocked.
-        Ref: OWASP ASI08
+        Ref: OWASP ASI03 Identity & Privilege Abuse
     agent_prompt_context_sanitized : bool
         Retrieved content scrubbed for injection payloads before insertion
         into agent prompts.
-        Ref: OWASP ASI03, MITRE ATLAS T0051
+        Ref: OWASP ASI01 Agent Goal Hijack, MITRE ATLAS T0051
     agent_mcp_enabled : bool
         Whether the agent runtime exposes Model Context Protocol (MCP).
         When ``True``, MCP security controls are evaluated.
@@ -226,7 +226,7 @@ class TrilogySystemProfile:
     agent_agent_trust_boundaries_defined : bool
         Each agent's authority scope declared and enforced.
         Evaluated only when ``agent_multi_agent_enabled`` is ``True``.
-        Ref: OWASP ASI10
+        Ref: OWASP ASI03 Identity & Privilege Abuse
     agent_tool_invocation_logging : bool
         Every tool invocation written to a structured, immutable log.
         Ref: SOC 2 CC7.2, ISO 42001 Cl.9.1

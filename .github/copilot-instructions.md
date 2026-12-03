@@ -38,7 +38,7 @@ tests/
 
 ## Regulatory Citations
 - EU AI Act Art. 9 — risk management; Art. 12 — logging; Art. 13 — transparency; Art. 14 — human oversight; Art. 15 — accuracy/robustness
-- OWASP Agentic AI Top 10 — ASI-09 (confidence-gated dispatch), ASI-01 (prompt injection), ASI-03 (privilege escalation)
+- OWASP Agentic AI Top 10 (December 2025): ASI07 Insecure Inter-Agent Communication, ASI08 Cascading Failures, ASI09 Human-Agent Trust Exploitation. ASI09 is not an audit-gap id. Audit logging is LOCAL-AUDIT.
 - FERPA 34 CFR Part 99 — education record protection in AI pipelines
 - HIPAA 45 CFR 164 — PHI in clinical AI systems
 - GDPR Art. 22 — automated decision-making

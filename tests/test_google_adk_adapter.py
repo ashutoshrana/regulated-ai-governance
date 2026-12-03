@@ -11,7 +11,7 @@ Coverage targets:
 - _EducationRecordClassifier: FERPA pattern detection
 - _PHIClassifier: HIPAA PHI pattern detection
 - _PIIClassifier: GDPR/CCPA PII detection
-- OWASPAgenticGuard: ASI-02 injection, ASI-03 escalation, ASI-09 hashing
+- OWASPAgenticGuard: ASI-02 injection marker, ASI-03 escalation, LOCAL-AUDIT hashing
 - AuditRecord: field defaults, to_dict serialisation
 - ConsoleAuditSink: write + flush (no errors)
 - BigQueryAuditSink: buffering, flush triggering (mocked BigQuery client)
@@ -297,7 +297,7 @@ class TestOWASPAgenticGuard:
         assert h1 != h2
 
     def test_hash_no_raw_data(self):
-        """The hash must NOT contain the raw input value (ASI-09 compliance)."""
+        """The hash must NOT contain the raw input value."""
         args = {"secret": "my-ssn-123-45-6789"}
         h = OWASPAgenticGuard.hash_args(args)
         assert "my-ssn" not in h
@@ -598,11 +598,20 @@ class TestBeforeToolCallback:
         assert parsed["tool_args_hash"] == expected_hash
         assert parsed["tool_name"] == "get_info"
 
-    def test_asi09_always_in_tool_records(self, ferpa_guard, capsys):
+    def test_tool_audit_uses_local_audit_not_asi09(self, ferpa_guard, capsys):
+        from regulated_ai_governance.adapters.google_adk_adapter import (
+            LEGACY_TOOL_AUDIT_CONTROL_ID,
+            LOCAL_AUDIT_CONTROL_ID,
+        )
+
         ctx = _make_callback_context()
         ferpa_guard.before_tool_callback(ctx, "any_tool", {})
         parsed = json.loads(capsys.readouterr().out)
-        assert "ASI-09" in parsed["owasp_controls_triggered"]
+        assert LOCAL_AUDIT_CONTROL_ID in parsed["owasp_controls_triggered"]
+        assert LEGACY_TOOL_AUDIT_CONTROL_ID == "ASI-09"
+        assert "ASI-09" not in parsed["owasp_controls_triggered"]
+        assert all("ASI-09" not in ref for ref in parsed["policy_refs"])
+        assert any("LOCAL-AUDIT" in ref for ref in parsed["policy_refs"])
 
 
 # ---------------------------------------------------------------------------

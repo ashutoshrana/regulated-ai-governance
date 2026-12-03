@@ -52,6 +52,14 @@ The taxonomy constant now contains the official ten categories, including ASI05
 code execution and ASI10 rogue agents, for which this example has no dedicated
 check. It must not be represented as full Top 10 enforcement.
 
+Example 40 and the Google ADK tool-audit record used the pre-correction titles:
+ASI09 as an audit gap, and inter-agent sender checks under ASI10. Config field
+names and `GOV-OASI-*` control ids are unchanged. New citation strings use ASI06
+for memory and context poisoning, ASI08 for cascading failures, ASI07 for
+inter-agent communication, and `LOCAL-AUDIT` for the audit write. Readers of
+older ADK audit JSON should treat a stored `ASI-09` tool-audit token as
+`LOCAL-AUDIT`, not as Human-Agent Trust Exploitation.
+
 Existing missing-metadata and review behavior is unchanged: wrappers raise only
 on `DENIED`. Explicitly stop and route `REQUIRES_HUMAN_REVIEW` before executing
 an action. These duck-typed examples are not qualified SDK integrations or a

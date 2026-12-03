@@ -403,3 +403,17 @@ class TestScoreAndCountConsistency:
         for f in report.findings:
             if f.status == "FAIL":
                 assert f.score_deduction > 0, f"{f.control_id}: FAIL finding should have positive score_deduction"
+
+    def test_asi_citations_match_december_2025_titles(self):
+        """ASI06 is memory poisoning. ASI09 is not the audit-gap id."""
+        report = _audit(_all_off_config())
+        memory = next(f for f in report.findings if f.control_id == "GOV-OASI-003")
+        boundary = next(f for f in report.findings if f.control_id == "GOV-OASI-004")
+        assert memory.framework_refs == ["OWASP ASI06"]
+        assert "ASI03" not in memory.control_name
+        assert boundary.control_id == "GOV-OASI-004"
+        assert boundary.framework_refs == ["OWASP ASI08", "LOCAL-AUDIT", "OWASP ASI07"]
+        assert "ASI09" not in boundary.remediation_step.split("ASI09 is")[0]
+        assert "Human-Agent Trust Exploitation" in boundary.remediation_step
+        assert "ASI07 Insecure Inter-Agent Communication" in boundary.remediation_step
+        assert "LOCAL-AUDIT" in boundary.remediation_step

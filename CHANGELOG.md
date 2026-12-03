@@ -13,6 +13,7 @@ Not a version bump and not a PyPI publication. The package version remains 0.47.
 - Restore the CrewAI extra at `crewai>=1.15.42,<1.16` for Python `<3.14`, without ChromaDB, after `pip-audit` reported no known vulnerabilities for 1.15.48 on Python 3.12.3. Add a `google-adk>=2.15.1,<3` extra. `as_adk_plugin` wraps the existing callbacks in ADK `BasePlugin`.
 - HIPAA notes: the Security Rule NPRM (RIN 0945-AA22) is a Long-Term Action with final action projected for July 2027 and is not a mandatory control. The 19 November 2026 Privacy Rule is effective 19 January 2027 with compliance on 19 July 2027, including a 15-calendar-day access deadline from that compliance date.
 - OWASP LLM Top 10 2026 identifiers (published 3 August 2026) sit beside the existing 2025 identifiers.
+- Correct remaining Agentic Top 10 titles against the December 2025 list. ASI07 is Insecure Inter-Agent Communication, ASI08 is Cascading Failures, and ASI09 is Human-Agent Trust Exploitation. Example 40 keeps its config field names and `GOV-OASI-*` ids. New ADK tool-audit records store `LOCAL-AUDIT` instead of `ASI-09`.
 
 ### Added
 

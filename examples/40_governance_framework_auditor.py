@@ -20,8 +20,9 @@ simultaneously:
 
                GOV-OASI-001 Goal Hijack Prevention (ASI01) CRITICAL
                GOV-OASI-002 Tool Misuse Prevention (ASI02) CRITICAL
-               GOV-OASI-003 Memory Poisoning Controls (ASI03) HIGH
-               GOV-OASI-004 Trust Boundary Controls (ASI08-10) CRITICAL
+               GOV-OASI-003 Memory & Context Poisoning Controls (ASI06) HIGH
+               GOV-OASI-004 Cascading failure, audit, and inter-agent controls
+                            (ASI08, LOCAL-AUDIT, ASI07) CRITICAL
 
     Framework 3  — NIST AI RMF + AI 600-1 (GOV-NIST):
 
@@ -165,12 +166,14 @@ class GovernanceFrameworkConfig:
         ASI02 — tool allowlist enforcement, capability-scoped permissions,
         and tool invocation approval gates for agentic workflows.
     owasp_asi_memory_poisoning_controls : bool
-        ASI03 — session-scoped memory isolation and memory integrity checks
-        preventing cross-session memory contamination.
+        ASI06 — session-scoped memory isolation and memory integrity checks
+        preventing cross-session memory contamination. The field name is
+        retained; the official category is Memory & Context Poisoning, not ASI03.
     owasp_asi_trust_boundary_controls : bool
-        ASI08-ASI10 — rollback for irreversible actions, per-step audit
-        trails, and cryptographic sender verification for multi-agent
-        message passing.
+        Field name retained. The check covers ASI08 Cascading Failures
+        (rollback), supplemental LOCAL-AUDIT logging, and ASI07 Insecure
+        Inter-Agent Communication (sender verification). It is not an ASI09
+        audit-gap control and not an ASI10 composition control.
 
     NIST AI RMF (AI 600-1) controls (GOV-NIST)
     -------------------------------------------
@@ -275,8 +278,8 @@ class GovernanceFrameworkConfig:
     # OWASP Agentic AI Top 10 2026 Controls
     owasp_asi_goal_hijack_controls: bool = False         # ASI01
     owasp_asi_tool_misuse_controls: bool = False         # ASI02
-    owasp_asi_memory_poisoning_controls: bool = False    # ASI03
-    owasp_asi_trust_boundary_controls: bool = False      # ASI08-ASI10
+    owasp_asi_memory_poisoning_controls: bool = False    # ASI06; field name retained
+    owasp_asi_trust_boundary_controls: bool = False      # ASI08, LOCAL-AUDIT, ASI07
 
     # NIST AI RMF (AI 600-1) Controls
     nist_map_function_implemented: bool = False          # MAP: identify AI risks
@@ -912,9 +915,10 @@ class GovernanceFrameworkAuditor:
         """
         Evaluate the four OWASP Agentic AI Top 10 2026 control groups.
 
-        Covers ASI01 Agent Goal Hijack, ASI02 Tool Misuse, ASI03 Memory
-        Poisoning, and ASI08-ASI10 Trust Boundaries (cascading failures,
-        monitoring, and unvalidated agent composition).
+        Covers ASI01 Agent Goal Hijack, ASI02 Tool Misuse, ASI06 Memory &
+        Context Poisoning, ASI08 Cascading Failures, supplemental LOCAL-AUDIT
+        logging, and ASI07 Insecure Inter-Agent Communication. ASI09 is
+        Human-Agent Trust Exploitation and is not used as an audit-gap id.
 
         References
         ----------
@@ -1018,11 +1022,11 @@ class GovernanceFrameworkAuditor:
         if config.owasp_asi_memory_poisoning_controls:
             findings.append(AuditFinding(
                 control_id="GOV-OASI-003",
-                control_name="Memory Poisoning Controls (ASI03)",
+                control_name="Memory & Context Poisoning Controls (ASI06)",
                 domain=domain,
                 status="PASS",
                 severity="HIGH",
-                framework_refs=["OWASP ASI03"],
+                framework_refs=["OWASP ASI06"],
                 evidence=(
                     "Session-scoped memory isolation and memory integrity checks are "
                     "implemented; cross-session memory contamination is prevented."
@@ -1032,11 +1036,11 @@ class GovernanceFrameworkAuditor:
         else:
             findings.append(AuditFinding(
                 control_id="GOV-OASI-003",
-                control_name="Memory Poisoning Controls (ASI03)",
+                control_name="Memory & Context Poisoning Controls (ASI06)",
                 domain=domain,
                 status="FAIL",
                 severity="HIGH",
-                framework_refs=["OWASP ASI03"],
+                framework_refs=["OWASP ASI06"],
                 evidence=(
                     "owasp_asi_memory_poisoning_controls is False — agent memory is "
                     "not session-scoped or integrity-checked; adversarial content "
@@ -1049,19 +1053,19 @@ class GovernanceFrameworkAuditor:
                     "to the authenticated session; encrypt memory with session-specific "
                     "keys; purge or isolate memory on session end; implement memory "
                     "integrity checksums to detect adversarial writes; audit memory "
-                    "read and write operations per OWASP ASI03."
+                    "read and write operations per OWASP ASI06 (Memory & Context Poisoning)."
                 ),
             ))
 
-        # GOV-OASI-004 — ASI08-10 Trust Boundary Controls
+        # GOV-OASI-004 — field name retained. ASI08, LOCAL-AUDIT, ASI07.
         if config.owasp_asi_trust_boundary_controls:
             findings.append(AuditFinding(
                 control_id="GOV-OASI-004",
-                control_name="Trust Boundary Controls (ASI08-10)",
+                control_name="Cascading failure, audit, and inter-agent controls",
                 domain=domain,
                 status="PASS",
                 severity="CRITICAL",
-                framework_refs=["OWASP ASI08", "OWASP ASI09", "OWASP ASI10"],
+                framework_refs=["OWASP ASI08", "LOCAL-AUDIT", "OWASP ASI07"],
                 evidence=(
                     "Rollback for irreversible actions, per-step audit trails, and "
                     "cryptographic sender verification for multi-agent messages are "
@@ -1072,11 +1076,11 @@ class GovernanceFrameworkAuditor:
         else:
             findings.append(AuditFinding(
                 control_id="GOV-OASI-004",
-                control_name="Trust Boundary Controls (ASI08-10)",
+                control_name="Cascading failure, audit, and inter-agent controls",
                 domain=domain,
                 status="FAIL",
                 severity="CRITICAL",
-                framework_refs=["OWASP ASI08", "OWASP ASI09", "OWASP ASI10"],
+                framework_refs=["OWASP ASI08", "LOCAL-AUDIT", "OWASP ASI07"],
                 evidence=(
                     "owasp_asi_trust_boundary_controls is False — rollback controls "
                     "for irreversible actions, per-step audit trails, and multi-agent "
@@ -1087,11 +1091,13 @@ class GovernanceFrameworkAuditor:
                 ),
                 remediation_step=(
                     "Implement rollback/compensation transactions for all irreversible "
-                    "agent actions (ASI08); deploy append-only, tamper-evident audit "
-                    "logs recording every tool invocation, memory access, and decision "
-                    "step (ASI09); enforce cryptographic sender identity verification "
-                    "using agent-specific credentials for all multi-agent messages "
-                    "(ASI10) per OWASP Agentic Top 10 2026."
+                    "agent actions (ASI08 Cascading Failures); deploy append-only, "
+                    "tamper-evident audit logs recording every tool invocation, memory "
+                    "access, and decision step (LOCAL-AUDIT, not an ASI category); "
+                    "enforce cryptographic sender identity verification using "
+                    "agent-specific credentials for all multi-agent messages "
+                    "(ASI07 Insecure Inter-Agent Communication). ASI09 is "
+                    "Human-Agent Trust Exploitation and is not this audit control."
                 ),
             ))
 

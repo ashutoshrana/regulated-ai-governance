@@ -43,6 +43,13 @@ policies, not ASI categories. Example class names, inputs and decision predicate
 are retained; corrected citation strings are a compatibility change for consumers
 that parsed them. See [migration guidance](../MIGRATION.md).
 
+Example 40 keeps the config field names `owasp_asi_memory_poisoning_controls`
+and `owasp_asi_trust_boundary_controls`, and control ids `GOV-OASI-003` and
+`GOV-OASI-004`. Their citations now use ASI06, ASI08, ASI07, and LOCAL-AUDIT.
+ASI09 is not an audit-gap identifier. Google ADK tool-audit records written
+after this correction store `LOCAL-AUDIT`. Older records may contain `ASI-09`
+for that same write; `LEGACY_TOOL_AUDIT_CONTROL_ID` names that token.
+
 **Not fail-closed:** absent metadata may pass. `REQUIRES_HUMAN_REVIEW` is returned
 but is not blocked by the wrappers, which only raise on `DENIED`. Applications
 must explicitly stop and route review decisions before execution. The wrappers
