@@ -4,6 +4,10 @@
 
 Python 3.10 reached end of life on 1 October 2026 (final release 3.10.22). Version 0.48.0 and later require Python 3.11 or newer. The 3.10 CI cell, the 3.10 classifier, and the ruff/mypy 3.10 targets are removed. Extras no longer carry a `python_version >= '3.10'` marker because the package floor is already 3.11. Published 0.47.1 and earlier still declare 3.10.
 
+## 0.48.0: Colorado ADMT decision date is required
+
+`ColoradoADMTEvidence.as_of` has no default and `consequential_duties_apply(on)` requires `on`. Pass the date the consequential decision was made. Omitting it raises `TypeError`, `None` raises `ValueError`, and a non-date (including `datetime`) raises `TypeError`. A decision dated before 1 January 2027 is out of scope, and one dated on or after that day is scored for notice, explanation, human review and retention.
+
 ## 0.48.0: EU AI Act dates and rescinded EO 14110
 
 `EUAIActObligation.applies_from` follows Regulation (EU) 2026/1744. Annex III Chapter III duties apply from 2 December 2027 and Annex I from 2 August 2028. New Article 5 action names for non-consensual intimate material and child sexual abuse material apply from 2 December 2026 and are included in the factory deny lists once that date has passed. `enforce_statutory_dates=True` skips Chapter III gates before the annex date. The default remains the previous preparatory gates.

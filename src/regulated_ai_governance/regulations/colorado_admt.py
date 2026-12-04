@@ -25,7 +25,7 @@ Covered deployer checks, from the enacted bill and the General Assembly summary:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from regulated_ai_governance.regulations.timeline import (
     COLORADO_ADMT_CONSEQUENTIAL_DECISIONS,
@@ -76,10 +76,26 @@ COLORADO_ADMT_OBLIGATIONS: tuple[ColoradoADMTObligation, ...] = (
 )
 
 
-def consequential_duties_apply(on: date | None = None) -> bool:
-    """Return whether SB26-189 consequential-decision duties apply on *on*."""
-    day = on or STATUS_AS_OF
-    return day >= COLORADO_ADMT_CONSEQUENTIAL_DECISIONS
+def _require_decision_date(value: object, name: str) -> date:
+    """Return *value* if it is a calendar date; otherwise raise a clear error.
+
+    SB26-189 applies by the date of the decision, so there is no safe default.
+    A missing date would otherwise decide scope from the wrong day, so it is
+    rejected instead of guessed.
+    """
+    if value is None:
+        raise ValueError(f"{name} is required: pass the date the consequential decision was made")
+    if isinstance(value, datetime) or not isinstance(value, date):
+        raise TypeError(f"{name} must be a datetime.date (the decision date), not {type(value).__name__}")
+    return value
+
+
+def consequential_duties_apply(on: date) -> bool:
+    """Return whether SB26-189 consequential-decision duties apply to a decision made on *on*.
+
+    *on* is required. Passing ``None`` raises ``ValueError``.
+    """
+    return _require_decision_date(on, "on") >= COLORADO_ADMT_CONSEQUENTIAL_DECISIONS
 
 
 @dataclass(frozen=True)
@@ -88,6 +104,11 @@ class ColoradoADMTEvidence:
 
     Boolean fields are attestations. ``None`` on an adverse-outcome field means
     the caller has not supplied that fact.
+
+    ``as_of`` is the date the consequential decision was made. It is required
+    and has no default, because SB26-189 duties apply to decisions made on or
+    after 1 January 2027. Omitting it raises ``TypeError``; ``None`` raises
+    ``ValueError``; a non-date raises ``TypeError``.
     """
 
     consequential_decision: bool
@@ -96,7 +117,10 @@ class ColoradoADMTEvidence:
     plain_language_explanation_within_30_days: bool | None
     human_review_available_on_request: bool
     records_retained_at_least_3_years: bool
-    as_of: date = STATUS_AS_OF
+    as_of: date
+
+    def __post_init__(self) -> None:
+        _require_decision_date(self.as_of, "as_of")
 
 
 @dataclass(frozen=True)
@@ -130,10 +154,11 @@ def rules_status() -> str:
 
 
 def evaluate_colorado_admt(evidence: ColoradoADMTEvidence) -> ColoradoADMTDecision:
-    """Check supplied evidence against SB26-189 deployer duties that apply on ``evidence.as_of``.
+    """Check supplied evidence against SB26-189 deployer duties for the decision date ``evidence.as_of``.
 
-    A decision that is not consequential, or a date before 1 January 2027, is
-    not a denial. Missing attestations after that date are gaps.
+    A decision that is not consequential, or made before 1 January 2027, is
+    not a denial. Missing attestations on or after that date are gaps. The
+    decision date must be supplied; it is never defaulted.
     """
     status = rules_status()
     if not evidence.consequential_decision or not consequential_duties_apply(evidence.as_of):

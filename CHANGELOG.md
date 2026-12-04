@@ -4,6 +4,10 @@
 
 ## [0.48.0] — 2026-12-04
 
+### Fixed
+
+- **Behavior change:** the Colorado ADMT check no longer defaults the decision date to 3 December 2026. `ColoradoADMTEvidence.as_of` is now a required keyword with no default, and `consequential_duties_apply(on)` requires `on`. Previously a caller that omitted the date was scored as of 3 December 2026, so a decision made on or after 1 January 2027 was treated as out of scope even with missing notice and retention evidence. Omitting `as_of` raises `TypeError`, and `None` raises `ValueError`. A value that is not a `datetime.date`, including a `datetime`, raises `TypeError`. Pass the date the decision was made. This API was added in this release, so no published version is affected.
+
 ### Changed
 
 - Require Python 3.11 or newer. Python 3.10 ended on 1 October 2026. CI, ruff, and mypy no longer target 3.10.

@@ -15,7 +15,7 @@ security audit of every regulation module.
 | EU AI Act Annex I Chapter III Sections 1–3 | 2 August 2028 | Article 113(3)(c)(ii) | Same, for `annex_class=annex_i` |
 | EO 14110 rescission | 20 January 2025 | EO 14148 section 2(ggg), 90 FR 8237 | Example 15 does not deny on the rescinded order |
 | EO 14365 | 11 December 2025 | White House presidential action | Recorded as a DOJ challenge posture, not preemption |
-| Colorado SB26-189 consequential decisions | 1 January 2027 | Enacted bill; General Assembly summary; signed 14 May 2026 | `evaluate_colorado_admt` |
+| Colorado SB26-189 consequential decisions | 1 January 2027 | Enacted bill; General Assembly summary; signed 14 May 2026 | `evaluate_colorado_admt` (the decision date `as_of` is required) |
 | Colorado ADMT rules | Adopted 19 November 2026; not yet final on 3 December 2026 | coag.gov/ai/ | Rule text is not encoded |
 | HIPAA Privacy Rule final rule 2026-23429 | Effective 19 January 2027; compliance 19 July 2027; access deadline 15 calendar days from the compliance date | Federal Register | `access_deadline_days`; existing action policies unchanged |
 | HIPAA Security Rule RIN 0945-AA22 | NPRM 6 January 2025; Long-Term Action; final action projected July 2027 | reginfo.gov | `security_rule_nprm_is_mandatory()` is false |

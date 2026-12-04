@@ -1,6 +1,8 @@
 """SB26-189 metadata checks. Dates follow the enacted bill and the AG rulemaking page."""
 
-from datetime import date
+from datetime import date, datetime
+
+import pytest
 
 from regulated_ai_governance.regulations.colorado_admt import (
     COLORADO_ADMT_OBLIGATIONS,
@@ -89,3 +91,54 @@ def test_rules_adoption_is_recorded_as_not_yet_final() -> None:
     assert COLORADO_ADMT_RULES_ADOPTED == date(2026, 11, 19)
     assert "not yet final" in decision.rules_status
     assert "2026-11-19" in decision.rules_status
+
+
+_COMPLETE = dict(
+    consequential_decision=True,
+    point_of_interaction_notice=True,
+    adverse_outcome=True,
+    plain_language_explanation_within_30_days=True,
+    human_review_available_on_request=True,
+    records_retained_at_least_3_years=True,
+)
+
+
+def test_decision_date_is_required() -> None:
+    with pytest.raises(TypeError):
+        ColoradoADMTEvidence(**_COMPLETE)  # type: ignore[call-arg,arg-type]
+    with pytest.raises(ValueError, match="as_of is required"):
+        ColoradoADMTEvidence(**_COMPLETE, as_of=None)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="on is required"):
+        consequential_duties_apply(None)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="datetime.date"):
+        ColoradoADMTEvidence(**_COMPLETE, as_of="2027-01-01")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="datetime.date"):
+        ColoradoADMTEvidence(**_COMPLETE, as_of=datetime(2027, 1, 1))  # type: ignore[arg-type]
+
+
+def test_decision_on_31_december_2026_is_out_of_scope_even_without_evidence() -> None:
+    decision = evaluate_colorado_admt(
+        _evidence(
+            as_of=date(2026, 12, 31),
+            point_of_interaction_notice=False,
+            records_retained_at_least_3_years=False,
+        )
+    )
+    assert decision.applicable is False
+    assert decision.permitted is True
+    assert decision.gaps == ()
+
+
+def test_decision_on_1_january_2027_is_in_scope_and_flags_missing_notice_and_retention() -> None:
+    decision = evaluate_colorado_admt(
+        _evidence(
+            as_of=date(2027, 1, 1),
+            point_of_interaction_notice=False,
+            records_retained_at_least_3_years=False,
+        )
+    )
+    assert decision.applicable is True
+    assert decision.permitted is False
+    assert decision.denial_reason is not None
+    assert "point-of-interaction" in decision.denial_reason
+    assert "3 years" in decision.denial_reason
