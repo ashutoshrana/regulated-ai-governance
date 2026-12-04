@@ -71,7 +71,7 @@ Retention requirements vary significantly across regulations. Mismatched retenti
 | Regulation | Minimum Retention | Notes |
 |------------|------------------|-------|
 | HIPAA (45 CFR § 164.530(j)) | 6 years from creation or last effective date | Applies to policies and procedures; audit logs should match |
-| EU AI Act (Art. 12) | 10 years for high-risk AI systems | Logs must be accessible to competent authorities |
+| EU AI Act (Art. 12) | Period appropriate to the intended purpose; this note's 10-year figure is organizational guidance, not an Omnibus amendment | Chapter III record-keeping applies from 2 December 2027 for Annex III systems and from 2 August 2028 for Annex I systems (Regulation (EU) 2026/1744, Article 113). Article 50 transparency already applies (2 August 2026), with a marking transition through 2 December 2026 for systems placed on the market before 2 August 2026. |
 | GDPR (Art. 5(1)(e)) | Purpose-limited; delete when purpose ends | Audit logs of processing are themselves processing — apply data minimization |
 | GLBA (16 CFR § 314.4) | No explicit retention period; "reasonable" per FTC guidance | Typically 3–7 years in practice |
 | DORA (Regulation 2022/2554) | 5 years for ICT incident records (Art. 17) | Includes AI system incident logs |

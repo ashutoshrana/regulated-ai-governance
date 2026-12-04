@@ -29,7 +29,11 @@ Usage:
         before_tool_callback=guard.before_tool_callback,
     )
 
-Compatible with regulated-ai-governance v0.44.0+
+Compatible with regulated-ai-governance v0.44.0+.
+
+ADK 2.x still exposes ``before_model_callback``, ``before_agent_callback`` and
+``before_tool_callback`` on ``LlmAgent``. ``as_adk_plugin`` wraps the same guard
+in ``BasePlugin`` for runners that register plugins instead of per-agent callbacks.
 """
 
 from __future__ import annotations
@@ -40,8 +44,8 @@ import re
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 # Google ADK imports — guarded for environments without ADK installed
@@ -62,12 +66,18 @@ except ImportError:  # pragma: no cover
     types = None  # type: ignore[assignment]
 
 
+# Tool-audit writes before this correction stored "ASI-09". The December 2025
+# OWASP Agentic Top 10 assigns ASI09 to Human-Agent Trust Exploitation.
+LOCAL_AUDIT_CONTROL_ID = "LOCAL-AUDIT"
+LEGACY_TOOL_AUDIT_CONTROL_ID = "ASI-09"
+
+
 # ---------------------------------------------------------------------------
 # Regulation catalogue
 # ---------------------------------------------------------------------------
 
 
-class Regulation(str, Enum):
+class Regulation(StrEnum):
     """Supported regulatory frameworks."""
 
     # US Education
@@ -106,7 +116,7 @@ class AuditRecord:
     """Immutable compliance audit entry generated for every agent interaction."""
 
     record_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     # Agent identity
     agent_id: str = ""
@@ -391,7 +401,11 @@ class OWASPAgenticGuard:
 
     @staticmethod
     def hash_args(tool_args: dict[str, Any]) -> str:
-        """SHA-256 of tool args for audit log — no raw data stored. (ASI-09)"""
+        """SHA-256 of tool args for the audit log. Raw arguments are not stored.
+
+        This hash is a LOCAL-AUDIT practice. It is not OWASP ASI09, which is
+        Human-Agent Trust Exploitation.
+        """
         serialised = json.dumps(tool_args, sort_keys=True, default=str)
         return hashlib.sha256(serialised.encode()).hexdigest()[:16]
 
@@ -455,7 +469,7 @@ class ADKPolicyGuard:
     # ------------------------------------------------------------------
 
     def before_agent_callback(self, callback_context: CallbackContext) -> types.Content | None:
-        """Log agent invocation start and enforce EU AI Act transparency. (ASI-01, ASI-09)"""
+        """Log agent invocation start and enforce EU AI Act transparency. (ASI01, LOCAL-AUDIT)"""
 
         record = AuditRecord(
             agent_id=self.agent_id,
@@ -594,8 +608,8 @@ class ADKPolicyGuard:
             self.audit_sink.write(record)
             return self._block_response("This request was blocked: privilege escalation pattern detected.")
 
-        # --- OWASP ASI-09: Audit trail gap prevention ---
-        # Always write an audit record, even for allowed requests
+        # Always write an audit record, even for allowed requests.
+        # Official ASI09 is Human-Agent Trust Exploitation, not an audit gap.
         if record.action == "allow":
             record.reason = "Request cleared all governance checks"
         self.audit_sink.write(record)
@@ -621,7 +635,7 @@ class ADKPolicyGuard:
         - OWASP ASI-05: Data exfiltration prevention
         - OWASP ASI-06: Uncontrolled agent autonomy — tool allowlist
         - FERPA: blocks tools accessing student records without consent
-        - Audit trail (OWASP ASI-09)
+        - Audit trail (LOCAL-AUDIT; not ASI09 Human-Agent Trust Exploitation)
         """
 
         args_hash = self._owasp.hash_args(tool_args)
@@ -635,8 +649,12 @@ class ADKPolicyGuard:
             tool_args_hash=args_hash,
             action="allow",
             reason=f"Tool '{tool_name}' execution authorised",
-            policy_refs=["OWASP ASI-09 — tool invocation audit"],
-            owasp_controls_triggered=["ASI-09"],  # always log tool calls
+            policy_refs=["LOCAL-AUDIT — tool invocation audit"],
+            # Historical records stored "ASI-09" for this write. That id is
+            # Human-Agent Trust Exploitation in the December 2025 list, so new
+            # records use LOCAL-AUDIT. LEGACY_TOOL_AUDIT_CONTROL_ID keeps the
+            # old token recognizable.
+            owasp_controls_triggered=[LOCAL_AUDIT_CONTROL_ID],
         )
 
         # Detect data exfiltration risk in tool args (ASI-05)
@@ -768,3 +786,34 @@ class ADKMultiAgentGovernance:
                 block_on_ferpa=self.block_on_ferpa,
             )
         return orchestrator_guard, sub_guards
+
+
+def as_adk_plugin(guard: ADKPolicyGuard, name: str = "regulated-ai-governance") -> Any:
+    """Return a Google ADK ``BasePlugin`` that delegates to *guard*.
+
+    Agent callbacks stay the per-agent surface. This plugin is the global
+    registration path: ``before_tool_callback`` and ``before_model_callback``
+    forward to the same guard methods. Requires ``google-adk``.
+    """
+    if not ADK_AVAILABLE:
+        raise ImportError(
+            "google-adk is required for the plugin bridge. "
+            "Install with: pip install 'regulated-ai-governance[google-adk]'"
+        )
+    from google.adk.plugins.base_plugin import BasePlugin
+
+    class GovernancePlugin(BasePlugin):
+        def before_tool_callback(
+            self,
+            *,
+            tool: Any,
+            tool_args: dict[str, Any],
+            tool_context: Any,
+        ) -> dict[str, Any] | None:
+            tool_name = getattr(tool, "name", "unknown_tool")
+            return guard.before_tool_callback(tool_context, str(tool_name), tool_args)
+
+        def before_model_callback(self, *, callback_context: Any, llm_request: Any) -> Any:
+            return guard.before_model_callback(callback_context, llm_request)
+
+    return GovernancePlugin(name=name)

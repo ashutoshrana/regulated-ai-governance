@@ -8,10 +8,9 @@ Start with a local action-policy test. It needs no model, SDK, credentials, or r
 python -m pip install 'regulated-ai-governance>=0.47.1'
 ```
 
-Core supports Python 3.10 and later. For optional framework integrations, check the
-[installation matrix](../MIGRATION.md) before choosing an extra. The CrewAI and
-legacy AutoGen extras are no longer offered; their legacy adapters remain in the
-repository but are not qualified for new native SDK installs.
+Core requires Python 3.11 or later. Python 3.10 is end of life. For optional framework integrations, check the
+[installation matrix](../MIGRATION.md) before choosing an extra. The CrewAI extra is restored without ChromaDB.
+The legacy AutoGen extra is not offered; those wrappers are deprecated in favor of Microsoft Agent Framework.
 
 ## 2. Check a permitted and a denied action
 

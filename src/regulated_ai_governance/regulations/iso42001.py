@@ -111,7 +111,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -213,7 +213,7 @@ class ISO42001DataProvenanceRecord:
     source_id: str
     source_type: str
     lawful_basis: str
-    collection_timestamp_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    collection_timestamp_utc: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     data_quality_validated: bool = False
     quality_validation_notes: str = ""
     processor_id: str = ""
@@ -274,7 +274,7 @@ class ISO42001DeploymentRecord:
     system_id: str
     system_version: str
     approver_id: str
-    approval_timestamp_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    approval_timestamp_utc: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     risk_level: str = "medium"
     risk_assessment_notes: str = ""
     impact_assessment_completed: bool = False
@@ -348,7 +348,7 @@ class ISO42001AuditRecord:
             "A.9.5",
         ]
     )
-    timestamp_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp_utc: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     session_id: str = ""
 
     def to_log_entry(self) -> str:

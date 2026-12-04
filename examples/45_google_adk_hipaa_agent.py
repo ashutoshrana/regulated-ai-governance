@@ -22,7 +22,7 @@ This example enforces:
 - HIPAA 45 CFR § 164.502  — PHI detected in request → block model call
 - HIPAA 45 CFR § 164.514  — safe harbor identifiers in tool args → warn + audit
 - OWASP ASI-02             — prompt injection → block
-- OWASP ASI-09             — immutable audit trail (every interaction)
+- LOCAL-AUDIT                — immutable audit trail (every interaction; not ASI09)
 - GDPR Art. 9              — special category health data (EU patients)
 - NIST AI RMF              — risk management framework metadata in audit records
 

@@ -10,13 +10,38 @@ access ePHI, the minimum-necessary standard (45 CFR § 164.502(b)) is the
 primary constraint: agents must access only the ePHI that is the minimum
 necessary to accomplish the intended purpose.
 
+Security Rule NPRM status, as of 3 December 2026: RIN 0945-AA22 (NPRM
+published 6 January 2025, 90 FR 898) is a Long-Term Action on the HHS
+regulatory agenda. Final action is projected for July 2027. That NPRM is
+not encoded as a mandatory control.
+
+Privacy Rule final rule of 19 November 2026 (document 2026-23429) is effective
+on 19 January 2027, with a compliance date of 19 July 2027. On and after the
+compliance date the individual access deadline in 45 CFR § 164.524(b)(2) is
+15 calendar days (one 30-calendar-day extension remains available). The rule
+also revises notice-of-privacy-practices content. ``access_deadline_days``
+reports that timeline. The action policies below are unchanged: they do not
+treat the pending Security Rule, or the Privacy Rule modifications before
+their compliance date, as current mandatory gates.
+
 This module provides pre-built ``ActionPolicy`` instances for the most
 common HIPAA-regulated agent scenarios.
 """
 
 from __future__ import annotations
 
+from datetime import date
+
 from regulated_ai_governance.policy import ActionPolicy, EscalationRule
+from regulated_ai_governance.regulations.timeline import (
+    HIPAA_ACCESS_DEADLINE_DAYS_AFTER_COMPLIANCE,
+    HIPAA_ACCESS_DEADLINE_DAYS_BEFORE_COMPLIANCE,
+    HIPAA_PRIVACY_RULE_2026_COMPLIANCE,
+    HIPAA_PRIVACY_RULE_2026_EFFECTIVE,
+    HIPAA_PRIVACY_RULE_2026_PUBLISHED,
+    HIPAA_SECURITY_RULE_FINAL_ACTION_PROJECTED,
+    HIPAA_SECURITY_RULE_NPRM_PUBLISHED,
+)
 
 # Actions that access ePHI — require minimum-necessary justification.
 HIPAA_PHI_ACTIONS: frozenset[str] = frozenset(
@@ -133,4 +158,46 @@ def make_hipaa_researcher_policy(
             ),
         ],
         require_all_allowed=True,
+    )
+
+
+def security_rule_nprm_is_mandatory() -> bool:
+    """The January 2025 Security Rule NPRM is not a final rule.
+
+    The Unified Agenda lists RIN 0945-AA22 as a Long-Term Action with final
+    action projected for July 2027 (``HIPAA_SECURITY_RULE_FINAL_ACTION_PROJECTED``).
+    """
+    return False
+
+
+def privacy_rule_2026_status(on: date) -> str:
+    """Return ``published``, ``effective``, or ``compliance_due`` for *on*."""
+    if on >= HIPAA_PRIVACY_RULE_2026_COMPLIANCE:
+        return "compliance_due"
+    if on >= HIPAA_PRIVACY_RULE_2026_EFFECTIVE:
+        return "effective"
+    if on >= HIPAA_PRIVACY_RULE_2026_PUBLISHED:
+        return "published"
+    return "not_yet_published"
+
+
+def access_deadline_days(on: date) -> int:
+    """Calendar days to act on an access request under the Privacy Rule timeline.
+
+    Before the 19 July 2027 compliance date the longstanding 30-day deadline
+    remains the encoded requirement. On and after that date the 19 November 2026
+    final rule's 15-calendar-day deadline applies. This helper does not apply
+    the separate 30-calendar-day extension.
+    """
+    if on >= HIPAA_PRIVACY_RULE_2026_COMPLIANCE:
+        return HIPAA_ACCESS_DEADLINE_DAYS_AFTER_COMPLIANCE
+    return HIPAA_ACCESS_DEADLINE_DAYS_BEFORE_COMPLIANCE
+
+
+def security_rule_nprm_reference() -> str:
+    """Citation for the non-final Security Rule proceeding."""
+    return (
+        f"RIN 0945-AA22 NPRM {HIPAA_SECURITY_RULE_NPRM_PUBLISHED.isoformat()} "
+        f"(90 FR 898); final action projected {HIPAA_SECURITY_RULE_FINAL_ACTION_PROJECTED}; "
+        "not mandatory"
     )

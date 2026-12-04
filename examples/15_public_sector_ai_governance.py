@@ -17,14 +17,13 @@ used in federal agency operations:
                incident reporting. Minimum-impact AI is exempt from
                most requirements.
 
-    Layer 2  — Executive Order 14110 (Safe, Secure, and Trustworthy
-               Development and Use of AI, October 30, 2023):
-               Developers of dual-use foundation models must conduct
-               adversarial testing (red-teaming) for CBRN threats and
-               cybersecurity misuse before deployment. Safety evaluations
-               are required for AI used in critical infrastructure or
-               safety-critical functions. TEVV (Test, Evaluate, Verify,
-               Validate) frameworks apply to high-risk applications.
+    Layer 2  — Historical record of Executive Order 14110 (30 October 2023),
+               revoked on 20 January 2025 by Executive Order 14148. The live
+               orchestrator does not deny a deployment for a missing EO 14110
+               control. NIST AI RMF remains the technical risk layer. EO 14365
+               (11 December 2025) directs DOJ to challenge state AI laws and
+               does not itself preempt them. Pass enforce_historical=True only
+               to reconstruct the pre-rescission checks.
 
     Layer 3  — NIST AI RMF (AI Risk Management Framework, AI 100-1, 2023):
                The four functions — GOVERN, MAP, MEASURE, MANAGE — each
@@ -54,8 +53,21 @@ Run:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
 from typing import FrozenSet, List, Optional
+
+# EO 14110 of 30 October 2023 was revoked on 20 January 2025 by Executive Order
+# 14148 section 2(ggg). EO 14365 of 11 December 2025 directs the Department of
+# Justice to challenge state AI laws. It does not itself preempt those laws.
+# Keep these dates aligned with regulated_ai_governance.regulations.timeline.
+EO_14110_RESCINDED_ON = date(2025, 1, 20)
+EO_14365_ISSUED_ON = date(2025, 12, 11)
+EO_14365_POSTURE = (
+    "EO 14365 (11 December 2025) directs the Department of Justice to challenge "
+    "state AI laws inconsistent with a national policy framework. The order does "
+    "not itself preempt state statutes. Jurisdiction modules stay data-driven."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -374,25 +386,40 @@ class OMBM2410Filter:
 
 class EO14110Filter:
     """
-    Layer 2: Executive Order 14110 — Safe, Secure, and Trustworthy AI
-    (October 30, 2023).
+    Historical Executive Order 14110 checks.
 
-    Dual-use foundation models: adversarial red-teaming required before
-    deployment to assess CBRN and cybersecurity misuse risk.
-
-    Safety-critical applications: TEVV framework must be applied.
-
-    High-risk systems: pre-deployment safety testing required.
-
-    Standard systems: approved with documentation condition.
+    The order was revoked on 20 January 2025 by Executive Order 14148.
+    ``evaluate`` records that fact and does not deny. ``enforce_historical=True``
+    replays the pre-rescission tier checks for reconstruction only. Those
+    results are not a current federal requirement. NIST AI RMF is the live
+    technical layer. EO 14365 does not replace this filter and does not
+    preempt state law.
 
     References
     ----------
-    Executive Order 14110 — 88 FR 75191 (October 30, 2023)
-    NIST AI RMF Playbook — Section 4 (TEVV)
+    Executive Order 14110 — 88 FR 75191 (October 30, 2023), revoked
+    Executive Order 14148 — 90 FR 8237 (January 28, 2025), section 2(ggg)
+    Executive Order 14365 — December 11, 2025
     """
 
+    def __init__(self, enforce_historical: bool = False) -> None:
+        self.enforce_historical = enforce_historical
+
     def evaluate(self, context: PublicSectorAIContext) -> PublicSectorGovernanceResult:
+        if not self.enforce_historical:
+            result = PublicSectorGovernanceResult(layer="EO_14110")
+            result.decision = PublicSectorGovernanceDecision.APPROVED_WITH_CONDITIONS
+            result.conditions = [
+                (
+                    "EO 14110 was rescinded on 20 January 2025 by EO 14148 and is "
+                    "not a current federal deployment gate. NIST AI RMF remains the "
+                    f"technical risk layer. {EO_14365_POSTURE}"
+                )
+            ]
+            return result
+        return self._evaluate_historical(context)
+
+    def _evaluate_historical(self, context: PublicSectorAIContext) -> PublicSectorGovernanceResult:
         result = PublicSectorGovernanceResult(layer="EO_14110")
         violations: list[str] = []
         conditions: list[str] = []
@@ -674,7 +701,7 @@ class PublicSectorGovernanceOrchestrator:
     Four-layer public sector AI governance orchestrator.
 
     Evaluation order:
-        OMB M-24-10  →  EO 14110  →  NIST AI RMF  →  Section 508 / ADA
+        OMB M-24-10  →  EO 14110 (rescinded; not a live gate)  →  NIST AI RMF  →  Section 508 / ADA
 
     Decision aggregation:
     - Any DENIED layer → final decision is DENIED

@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 
 from regulated_ai_governance.regulations.eu_ai_act import (
+    EU_AI_ACT_ARTICLE5_2026_PRACTICES,
     EU_AI_ACT_HIGH_RISK_DOMAINS,
+    EU_AI_ACT_OBLIGATIONS,
     EU_AI_ACT_PROHIBITED_PRACTICES,
+    EUAIActAnnexClass,
     EUAIActAuditRecord,
     EUAIActGovernancePolicy,
     EUAIActPolicyDecision,
     EUAIActRiskCategory,
     EUAIActSystemProfile,
+    high_risk_duties_apply,
     make_eu_ai_act_high_risk_policy,
     make_eu_ai_act_minimal_risk_policy,
+    obligations_in_force,
+    prohibited_practices_in_force,
 )
 
 # ---------------------------------------------------------------------------
@@ -640,3 +647,97 @@ class TestMakeEUAIActHighRiskPolicy:
         # actions pass through. Prohibited practices are still denied.
         permitted, _ = policy.permits("any_non_prohibited_action")
         assert permitted is True
+
+
+class TestOmnibusDates:
+    def test_each_obligation_exposes_applies_from(self):
+        by_id = {item.obligation_id: item for item in EU_AI_ACT_OBLIGATIONS}
+        assert by_id["article_5_original"].applies_from == date(2025, 2, 2)
+        assert by_id["article_5_intimate_and_csam"].applies_from == date(2026, 12, 2)
+        assert by_id["article_50_transparency"].applies_from == date(2026, 8, 2)
+        assert by_id["annex_iii_chapter_iii"].applies_from == date(2027, 12, 2)
+        assert by_id["annex_i_chapter_iii"].applies_from == date(2028, 8, 2)
+
+    def test_new_article5_practices_are_separate_from_the_original_set(self):
+        assert "generate_nonconsensual_intimate_material" in EU_AI_ACT_ARTICLE5_2026_PRACTICES
+        assert "generate_child_sexual_abuse_material" in EU_AI_ACT_ARTICLE5_2026_PRACTICES
+        assert EU_AI_ACT_ARTICLE5_2026_PRACTICES.isdisjoint(EU_AI_ACT_PROHIBITED_PRACTICES)
+
+    def test_in_force_set_on_3_december_2026_includes_new_practices(self):
+        in_force = prohibited_practices_in_force(date(2026, 12, 3))
+        assert "social_scoring" in in_force
+        assert "generate_nonconsensual_intimate_material" in in_force
+        before = prohibited_practices_in_force(date(2026, 12, 1))
+        assert "generate_child_sexual_abuse_material" not in before
+        assert "social_scoring" in before
+
+    def test_annex_dates(self):
+        assert high_risk_duties_apply(EUAIActAnnexClass.ANNEX_III, date(2027, 12, 1)) is False
+        assert high_risk_duties_apply(EUAIActAnnexClass.ANNEX_III, date(2027, 12, 2)) is True
+        assert high_risk_duties_apply(EUAIActAnnexClass.ANNEX_I, date(2027, 12, 2)) is False
+        assert high_risk_duties_apply("annex_i", date(2028, 8, 2)) is True
+
+    def test_obligations_in_force_on_status_date(self):
+        ids = {item.obligation_id for item in obligations_in_force(date(2026, 12, 3))}
+        assert "annex_iii_chapter_iii" not in ids
+        assert "article_5_intimate_and_csam" in ids
+        assert "article_50_transparency" in ids
+
+    def test_default_factory_denies_in_force_2026_practice(self):
+        policy = make_eu_ai_act_minimal_risk_policy(as_of=date(2026, 12, 3))
+        permitted, _ = policy.permits("generate_nonconsensual_intimate_material")
+        assert permitted is False
+
+    def test_factory_before_2026_12_02_does_not_deny_new_practice_by_name(self):
+        policy = make_eu_ai_act_high_risk_policy(as_of=date(2026, 12, 1))
+        permitted, _ = policy.permits("manipulate_child_sexual_abuse_material")
+        assert permitted is True
+
+    def test_statutory_mode_skips_annex_iii_gates_before_2027_12_02(self):
+        profile = _make_high_risk_profile(
+            deployment_approved=False,
+            conformity_assessment_complete=False,
+            logging_enabled=False,
+            human_oversight_measures=set(),
+        )
+        policy = EUAIActGovernancePolicy(
+            profile=profile,
+            enforce_statutory_dates=True,
+            as_of=date(2026, 12, 3),
+        )
+        decision = policy.evaluate_action("rank_applications", actor_id="recruiter")
+        assert decision.permitted is True
+        assert decision.human_oversight_required is False
+        assert decision.statutory_dates_enforced is True
+        assert decision.high_risk_duties_in_force is False
+        assert policy.last_audit is not None
+        assert policy.last_audit.as_of == "2026-12-03"
+
+    def test_statutory_mode_enforces_annex_iii_gates_on_the_application_date(self):
+        profile = _make_high_risk_profile(deployment_approved=False)
+        policy = EUAIActGovernancePolicy(
+            profile=profile,
+            enforce_statutory_dates=True,
+            as_of=date(2027, 12, 2),
+        )
+        decision = policy.evaluate_action("rank_applications")
+        assert decision.permitted is False
+        assert "Art. 43" in (decision.denial_reason or "")
+
+    def test_statutory_mode_does_not_deny_a_future_article5_catalogue_name(self):
+        profile = _make_minimal_risk_profile(permitted_use_cases={"generate_nonconsensual_intimate_material"})
+        profile.prohibited_use_cases.add("generate_nonconsensual_intimate_material")
+        policy = EUAIActGovernancePolicy(
+            profile=profile,
+            enforce_statutory_dates=True,
+            as_of=date(2026, 12, 1),
+        )
+        decision = policy.evaluate_action("generate_nonconsensual_intimate_material")
+        assert decision.permitted is True
+
+    def test_default_mode_still_blocks_missing_conformity_before_2027(self):
+        profile = _make_high_risk_profile(conformity_assessment_complete=False)
+        policy = EUAIActGovernancePolicy(profile=profile, as_of=date(2026, 12, 3))
+        decision = policy.evaluate_action("rank_applications")
+        assert decision.permitted is False
+        assert decision.statutory_dates_enforced is False

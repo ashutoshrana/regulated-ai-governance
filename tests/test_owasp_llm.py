@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from regulated_ai_governance.regulations.owasp_llm import (
     OWASP_LLM_2025_ALL_RISKS,
+    OWASP_LLM_2025_TO_2026,
+    OWASP_LLM_2026_ALL_RISKS,
+    OWASP_LLM_2026_DENIED_ACTIONS,
+    OWASP_LLM_2026_PUBLISHED,
     OWASP_LLM_DENIED_ACTIONS,
+    OWASPLLM2026Risk,
     OWASPLLMRisk,
+    make_owasp_llm_2026_policy,
     make_owasp_llm_policy,
 )
 
@@ -234,3 +242,37 @@ class TestOWASPLLMPolicySpecificRisks:
         policy = make_owasp_llm_policy(enabled_risks=[OWASPLLMRisk.LLM09_MISINFORMATION])
         perm, _ = policy.permits("publish_unverified_generation")
         assert not perm
+
+
+class TestOWASPLLM2026:
+    def test_publication_date_and_ten_entries(self) -> None:
+        assert OWASP_LLM_2026_PUBLISHED == date(2026, 8, 3)
+        assert len(OWASPLLM2026Risk) == 10
+        assert OWASP_LLM_2026_ALL_RISKS == frozenset(OWASPLLM2026Risk)
+
+    def test_legacy_identifiers_still_resolve(self) -> None:
+        assert len(OWASPLLMRisk) == 7
+        assert OWASPLLMRisk.LLM06_EXCESSIVE_AGENCY == "LLM06_excessive_agency"
+        assert OWASP_LLM_2025_TO_2026[OWASPLLMRisk.LLM06_EXCESSIVE_AGENCY] is OWASPLLM2026Risk.LLM03_EXCESSIVE_AGENCY
+        assert (
+            OWASP_LLM_2025_TO_2026[OWASPLLMRisk.LLM07_SYSTEM_PROMPT_LEAKAGE]
+            is OWASPLLM2026Risk.LLM08_HIDDEN_CONTEXT_EXPOSURE
+        )
+        assert (
+            OWASP_LLM_2025_TO_2026[OWASPLLMRisk.LLM05_IMPROPER_OUTPUT_HANDLING]
+            is OWASPLLM2026Risk.LLM10_IMPROPER_OUTPUT_HANDLING
+        )
+
+    def test_2026_policy_reuses_legacy_denied_actions_and_adds_new_ranks(self) -> None:
+        policy = make_owasp_llm_2026_policy()
+        assert policy.permits("execute_unvalidated_prompt")[0] is False
+        assert policy.permits("autonomous_file_delete")[0] is False
+        assert policy.permits("load_unpinned_model")[0] is False
+        assert policy.permits("query_untrusted_vector_store")[0] is False
+        assert set(OWASP_LLM_2026_DENIED_ACTIONS) == set(OWASPLLM2026Risk)
+
+    def test_excessive_agency_escalation_uses_the_2026_rank(self) -> None:
+        policy = make_owasp_llm_2026_policy(enabled_risks=[OWASPLLM2026Risk.LLM03_EXCESSIVE_AGENCY])
+        rule = policy.escalation_for("execute_privileged_action_without_human_review")
+        assert rule is not None
+        assert rule.escalate_to == "security_team"

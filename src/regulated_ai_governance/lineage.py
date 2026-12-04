@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -90,7 +90,7 @@ class DataLineageRecord:
     record_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     query: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
-    recorded_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    recorded_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def to_audit_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable representation for audit logging."""

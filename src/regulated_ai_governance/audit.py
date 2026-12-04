@@ -26,7 +26,7 @@ import math
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any
 
@@ -85,7 +85,7 @@ class GovernanceAuditRecord:
     context: Mapping[str, Any] = field(default_factory=dict)
     policy_version: str = "1.0"
     record_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     event_type: str = "decision"
     correlation_id: str = ""
     outcome: str | None = None

@@ -83,10 +83,13 @@ def _compliant_doc(**overrides):
 
 
 class TestColoradoSB205Filter:
-    """Layer 1: Colorado AI Act 2024 (SB 24-205) + Colorado Privacy Act CRS §6-1-1306."""
+    """Historical SB 24-205 predicates. SB26-189 is the current statute."""
 
     def _eval(self, **kwargs):
         return mod.ColoradoSB205Filter().filter(kwargs)
+
+    def test_marked_superseded_by_sb26_189(self):
+        assert mod.ColoradoSB205Filter.SUPERSEDED_BY == "SB26-189"
 
     # --- CRS §6-1-1702 — high-risk AI without impact assessment ---
 

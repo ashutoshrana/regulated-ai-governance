@@ -80,7 +80,7 @@ frameworks and audit sink as `audit_action` and `audit_retrieval`:
 - `as_maf_middleware` returns native Microsoft `FunctionMiddleware` for
   `Agent(..., middleware=[...])`; it checks `context.function.name` before
   calling the next middleware. It does not intercept model calls or arbitrary
-  agent messages. Install the `maf` extra (`agent-framework-core`, Python 3.10+).
+  agent messages. Install the `maf` extra (`agent-framework-core`, Python 3.11+).
   The concrete `integrations.maf.PolicyMiddleware` keeps its legacy `on_message`
   interface; register `policy_middleware.as_native()` to use its existing action
   policy through native function middleware.

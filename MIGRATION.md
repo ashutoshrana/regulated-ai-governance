@@ -1,12 +1,28 @@
 # Migration notes
 
+## Unreleased: Python 3.11 floor
+
+Python 3.10 reached end of life on 1 October 2026 (final release 3.10.22). The next release of this package requires Python 3.11 or newer. The 3.10 CI cell, the 3.10 classifier, and the ruff/mypy 3.10 targets are removed. Extras no longer carry a `python_version >= '3.10'` marker because the package floor is already 3.11. Published 0.47.1 still declares 3.10; this change is not a new PyPI release.
+
+## Unreleased: EU AI Act dates and rescinded EO 14110
+
+`EUAIActObligation.applies_from` follows Regulation (EU) 2026/1744. Annex III Chapter III duties apply from 2 December 2027 and Annex I from 2 August 2028. New Article 5 action names for non-consensual intimate material and child sexual abuse material apply from 2 December 2026 and are included in the factory deny lists once that date has passed. `enforce_statutory_dates=True` skips Chapter III gates before the annex date. The default remains the previous preparatory gates.
+
+Example 15 no longer denies a deployment because an EO 14110 control is missing. The order was revoked on 20 January 2025 by EO 14148. `EO14110Filter(enforce_historical=True)` replays the old checks. NIST AI RMF is unchanged. EO 14365 (11 December 2025) is recorded as a DOJ challenge posture, not as preemption of state modules.
+
+AutoGen wrappers emit `DeprecationWarning`. The install extra stays removed. Microsoft Agent Framework `PolicyMiddleware.as_native()` is the supported path. The native skill job installs `agent-framework-core==1.26.0`.
+
+## CrewAI extra restored (unreleased)
+
+The 0.46.0 quarantine removed the CrewAI extra because the SDK graph installed ChromaDB. CrewAI 1.15.42 made ChromaDB optional. This tree restores `crewai>=1.15.42,<1.16` for Python `<3.14` and puts it back in `all`, without the `chromadb` extra. A 3 December 2026 `pip-audit` of crewai 1.15.48 on Python 3.12.3 reported no known vulnerabilities. Do not add `crewai[chromadb]`. The Semantic Kernel extra still requires Werkzeug>=3.1.9.
+
 ## CrewAI security quarantine (0.46.0)
 
-The CrewAI extra is removed from package metadata and `[all]` because its SDK graph brings unresolved ChromaDB advisories. Existing adapter modules and callable APIs remain for legacy callers, but native CrewAI support is suspended. Recreate environments using supported extras; removing an extra does not uninstall old dependencies. Restoration gates and review limits are documented in SECURITY.md. The Semantic Kernel extra separately requires Werkzeug>=3.1.9 to exclude its affected transitive versions.
+Historical note: the CrewAI extra was removed from package metadata and `[all]` in 0.46.0 because that SDK graph brought unresolved ChromaDB advisories. The unreleased restoration above supersedes that removal for CrewAI 1.15.42 and later without ChromaDB. The Semantic Kernel extra separately requires Werkzeug>=3.1.9 to exclude its affected transitive versions.
 
 ## Python support by installation path
 
-The core package remains supported on Python 3.10+. `llama-index`, `semantic-kernel` and `all` require Python 3.11+ because the patched Pillow 13 / dnspython 2.9 dependency versions no longer support 3.10. These fixed dependencies are unconditional: requesting an affected extra on Python 3.10 fails dependency resolution rather than silently omitting its SDK or selecting an affected older fallback. See [CI](.github/workflows/ci.yml) for the SDKs actually exercised; an install extra does not by itself establish native coverage.
+The core package requires Python 3.11 or newer. Python 3.10 is end of life and is no longer a supported install target. See [CI](.github/workflows/ci.yml) for the SDKs actually exercised; an install extra does not by itself establish native coverage.
 
 ## Category and audit boundary migration (0.47.0)
 
@@ -35,6 +51,14 @@ checks use `LOCAL-DLP` and `LOCAL-AUDIT`; memory isolation uses ASI06.
 The taxonomy constant now contains the official ten categories, including ASI05
 code execution and ASI10 rogue agents, for which this example has no dedicated
 check. It must not be represented as full Top 10 enforcement.
+
+Example 40 and the Google ADK tool-audit record used the pre-correction titles:
+ASI09 as an audit gap, and inter-agent sender checks under ASI10. Config field
+names and `GOV-OASI-*` control ids are unchanged. New citation strings use ASI06
+for memory and context poisoning, ASI08 for cascading failures, ASI07 for
+inter-agent communication, and `LOCAL-AUDIT` for the audit write. Readers of
+older ADK audit JSON should treat a stored `ASI-09` tool-audit token as
+`LOCAL-AUDIT`, not as Human-Agent Trust Exploitation.
 
 Existing missing-metadata and review behavior is unchanged: wrappers raise only
 on `DENIED`. Explicitly stop and route `REQUIRES_HUMAN_REVIEW` before executing

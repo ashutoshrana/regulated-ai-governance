@@ -31,8 +31,8 @@
 
 | Framework | Adapter | Current support boundary |
 |-----------|---------|--------------------------|
-| CrewAI | `EnterpriseActionGuard` | Security quarantined; native support suspended |
-| AutoGen / AG2 | `GovernedAutoGenAgent` | Legacy object wrapper retained; native extra quarantined |
+| CrewAI | `EnterpriseActionGuard` | Extra restored without ChromaDB; Python `<3.14` |
+| AutoGen / AG2 | `GovernedAutoGenAgent` | Deprecated. Repository archived; native extra stays quarantined. Use MAF. |
 | LangChain | `GovernanceCallbackHandler`, `FERPAComplianceCallbackHandler` | Core >=1.3.3; see qualification matrix |
 | LlamaIndex | `GovernedQueryEngine` | Core >=0.13.0; see qualification matrix |
 | Semantic Kernel | `GovernedKernelPlugin` | >=1.41.0 plus security dependency floors |

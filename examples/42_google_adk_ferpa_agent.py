@@ -13,7 +13,7 @@ Key governance controls enforced:
 - FERPA 34 CFR § 99.30  — tool args containing student data → warn + audit
 - OWASP ASI-02          — prompt injection blocking
 - OWASP ASI-03          — privilege escalation blocking
-- OWASP ASI-09          — immutable audit trail for every interaction
+- LOCAL-AUDIT             — immutable audit trail for every interaction (not ASI09)
 
 Audit output: BigQueryAuditSink (production) or ConsoleAuditSink (dev).
 
@@ -59,7 +59,7 @@ except ImportError:
 # ---------------------------------------------------------------------------
 # Tool definitions — student advising tools
 # These represent the kind of tools a production admissions agent would call.
-# Each tool is governed by before_tool_callback (FERPA + ASI-09 audit).
+# Each tool is governed by before_tool_callback (FERPA + LOCAL-AUDIT).
 # ---------------------------------------------------------------------------
 
 def query_programs(subject_area: str, degree_level: str) -> dict:
@@ -180,7 +180,7 @@ def build_student_advisor_agent(
     - Blocks requests containing student education records (FERPA § 99.10)
     - Warns on tool args containing PII (FERPA § 99.30)
     - Blocks prompt injection (OWASP ASI-02)
-    - Logs every interaction to the audit sink (OWASP ASI-09)
+    - Logs every interaction to the audit sink (LOCAL-AUDIT, not ASI09)
     """
     if not ADK_AVAILABLE:
         raise RuntimeError(

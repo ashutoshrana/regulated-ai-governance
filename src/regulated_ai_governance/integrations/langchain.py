@@ -57,6 +57,7 @@ Usage — tool-level governance::
 
 from __future__ import annotations
 
+import inspect
 import logging
 import uuid
 from collections.abc import Callable, Sequence
@@ -345,3 +346,142 @@ class GovernanceCallbackHandler(BaseCallbackHandler):
 
     def on_tool_error(self, error: BaseException | KeyboardInterrupt, *, run_id: uuid.UUID, **kwargs: Any) -> None:
         """No-op: tool error event."""
+
+
+def _tool_call_field(request: Any, field_name: str, default: str) -> str:
+    tool_call = getattr(request, "tool_call", None)
+    if isinstance(tool_call, dict):
+        value = tool_call.get(field_name, default)
+    else:
+        value = getattr(tool_call, field_name, default)
+    return str(value if value is not None else default)
+
+
+def governance_tool_decision(
+    guard: GovernedActionGuard,
+    tool_name: str,
+    context: dict[str, Any] | None = None,
+) -> str | None:
+    """Audit *tool_name* and return a denial message, or None when it may run."""
+    sentinel = object()
+    result = guard.guard(tool_name, lambda: sentinel, context=context)
+    if result is sentinel:
+        return None
+    return str(result)
+
+
+class GovernanceAgentMiddleware:
+    """LangChain 1.x middleware that gates tool calls before they run.
+
+    ``wrap_tool_call`` writes the audit record and, on denial, returns a
+    ``ToolMessage`` instead of calling the tool. ``before_model`` does the
+    same for ``model_action`` when that name is set. Escalation that blocks
+    is a denial message. Resume after a human decision belongs to LangChain's
+    ``HumanInTheLoopMiddleware`` plus a checkpointer; this middleware does not
+    interrupt a graph or store a pause.
+
+    The callback handler remains for runners that still use
+    ``BaseCallbackHandler``. LangChain 1.x agent loops intercept in middleware.
+    ``as_native()`` subclasses ``langchain.agents.middleware.AgentMiddleware``
+    and requires the ``langchain`` package (Python 3.11+, langchain-core 1.8+).
+    The ``langchain`` extra still installs only ``langchain-core`` so the
+    callback handler's minimum stays in place.
+    """
+
+    def __init__(
+        self,
+        policy: ActionPolicy,
+        regulation: str = "FERPA",
+        actor_id: str = "unknown",
+        audit_sink: Callable[[GovernanceAuditRecord], None] | None = None,
+        block_on_escalation: bool = True,
+        require_audit: bool = False,
+        model_action: str | None = None,
+    ) -> None:
+        self.model_action = model_action
+        self._guard = GovernedActionGuard(
+            policy=policy,
+            regulation=regulation,
+            actor_id=actor_id,
+            audit_sink=audit_sink,
+            require_audit=require_audit,
+            block_on_escalation=block_on_escalation,
+            raise_on_deny=False,
+        )
+
+    def _denial_message(self, request: Any) -> Any | None:
+        from langchain.messages import ToolMessage
+
+        denial = governance_tool_decision(
+            self._guard,
+            _tool_call_field(request, "name", "unknown_tool"),
+            {"tool_call_id": _tool_call_field(request, "id", "")},
+        )
+        if denial is None:
+            return None
+        return ToolMessage(
+            content=denial,
+            tool_call_id=_tool_call_field(request, "id", ""),
+            status="error",
+        )
+
+    def wrap_tool_call(self, request: Any, handler: Callable[..., Any]) -> Any:
+        """Return a denial ``ToolMessage`` or the handler result."""
+        denied = self._denial_message(request)
+        if denied is not None:
+            return denied
+        return handler(request)
+
+    async def awrap_tool_call(self, request: Any, handler: Callable[..., Any]) -> Any:
+        """Async form of ``wrap_tool_call``."""
+        denied = self._denial_message(request)
+        if denied is not None:
+            return denied
+        result = handler(request)
+        if inspect.isawaitable(result):
+            return await result
+        return result
+
+    def before_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+        """Gate ``model_action`` before the model call when that name is set."""
+        _ = (state, runtime)
+        if not self.model_action:
+            return None
+        denial = governance_tool_decision(self._guard, self.model_action, {"hook": "before_model"})
+        if denial is None:
+            return None
+        from langchain.messages import AIMessage
+
+        return {"messages": [AIMessage(content=denial)], "jump_to": "end"}
+
+    async def abefore_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+        """Async form of ``before_model``. The policy check itself is synchronous."""
+        return self.before_model(state, runtime)
+
+    def as_native(self) -> Any:
+        """Return an ``AgentMiddleware`` subclass that delegates to this instance."""
+        try:
+            from langchain.agents.middleware import AgentMiddleware
+        except ImportError as exc:
+            raise ImportError(
+                "LangChain AgentMiddleware requires the langchain package on Python 3.11+ "
+                "(langchain-core>=1.8). Install with: pip install 'langchain>=1.2,<2'. "
+                "The langchain extra installs langchain-core only, for the callback handler."
+            ) from exc
+
+        parent = self
+
+        class _NativeGovernanceMiddleware(AgentMiddleware):
+            def wrap_tool_call(self, request: Any, handler: Callable[..., Any]) -> Any:
+                return parent.wrap_tool_call(request, handler)
+
+            async def awrap_tool_call(self, request: Any, handler: Callable[..., Any]) -> Any:
+                return await parent.awrap_tool_call(request, handler)
+
+            def before_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+                return parent.before_model(state, runtime)
+
+            async def abefore_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+                return await parent.abefore_model(state, runtime)
+
+        return _NativeGovernanceMiddleware()

@@ -6,8 +6,12 @@ version. It describes local examples, not mandatory OWASP requirements or certif
 ## Authoritative taxonomy
 
 Source: [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/),
-published 2025-12-09; category identifiers cross-checked against the
+published 2025-12-09; category identifiers cross-checked against the official list and the
 [OWASP risk-assessment playbook](https://github.com/OWASP/secure-agent-playbook/blob/main/plugins/ai-security-skills/plays/agentic-ai-risk-assess.md).
+The separate OWASP Top 10 for LLM Applications 2026 (project page dated
+3 August 2026) is mapped in `regulations/owasp_llm.py`. Legacy 2025 identifiers
+remain on `OWASPLLMRisk`. The 2026 ranks are `OWASPLLM2026Risk`, including
+Excessive Agency at LLM03:2026 and Hidden Context Exposure at LLM08:2026.
 
 | ID | Category | Related local example checks |
 |---|---|---|
@@ -38,6 +42,13 @@ The anomaly/confidence thresholds are demonstration choices, not OWASP mandates.
 policies, not ASI categories. Example class names, inputs and decision predicates
 are retained; corrected citation strings are a compatibility change for consumers
 that parsed them. See [migration guidance](../MIGRATION.md).
+
+Example 40 keeps the config field names `owasp_asi_memory_poisoning_controls`
+and `owasp_asi_trust_boundary_controls`, and control ids `GOV-OASI-003` and
+`GOV-OASI-004`. Their citations now use ASI06, ASI08, ASI07, and LOCAL-AUDIT.
+ASI09 is not an audit-gap identifier. Google ADK tool-audit records written
+after this correction store `LOCAL-AUDIT`. Older records may contain `ASI-09`
+for that same write; `LEGACY_TOOL_AUDIT_CONTROL_ID` names that token.
 
 **Not fail-closed:** absent metadata may pass. `REQUIRES_HUMAN_REVIEW` is returned
 but is not blocked by the wrappers, which only raise on `DENIED`. Applications

@@ -79,15 +79,15 @@ pip install 'regulated-ai-governance[haystack]>=0.47.1'
 
 ---
 
-The `all` installation requires Python 3.11+ and excludes security-quarantined CrewAI and legacy AutoGen. Use the release floor to prevent backtracking to an older package with different support/security contracts:
+The `all` installation requires Python 3.11+ and includes the restored CrewAI and Google ADK extras. It does not install ChromaDB or legacy AutoGen. CrewAI's extra is limited to Python `<3.14`. Use the release floor to prevent backtracking to an older package with different support/security contracts:
 
 ```bash
 pip install 'regulated-ai-governance[all]>=0.47.1'
 ```
 
-**Python support:** core Python 3.10+; `llama-index`, `semantic-kernel` and `all` extras require Python 3.11+ for patched dependencies and reject Python 3.10 resolution. See [migration notes](MIGRATION.md) for the installation matrix.
+**Python support:** Python 3.11 or newer. Python 3.10 reached end of life on 1 October 2026. See [migration notes](MIGRATION.md).
 
-**Runtime qualification:** core Python 3.10 compatibility is separate from security maintenance and optional SDK coverage. For production, use a security-maintained Python release at its latest patch level (3.11+) within the qualified SDK matrix. Native SDK jobs qualify Python 3.11/3.12 separately from newer-interpreter core tests; see [CI configuration](.github/workflows/ci.yml).
+**Runtime qualification:** use a security-maintained Python release at its latest patch level. Native SDK jobs qualify Python 3.11/3.12; the core suite also runs on 3.14. See [CI configuration](.github/workflows/ci.yml).
 
 **Boundary upgrade:** omitted/None/empty category grants deny private categories; intentionally unrestricted access requires `unrestricted_categories=True`. Review [migration guidance](MIGRATION.md) before loading legacy pipelines or upgrading caller policy mappings.
 
@@ -122,7 +122,7 @@ assert len(records) == 2  # One decision record for each attempted action.
 
 Your application must send every protected action through the guard and authenticate the actor. The in-memory list illustrates audit delivery; production retention needs an appropriate durable sink. A policy decision or regulation label does not establish legal compliance. See [0.47.0 release notes](CHANGELOG.md#0470--2026-11-02) and [audit guarantees](docs/AUDIT_GUARANTEES.md) for acknowledgment, cancellation markers and failure semantics.
 
-For supported framework integration, install the corresponding extra. CrewAI and legacy AutoGen integrations are security quarantined: their extras are removed because their SDK graphs include outstanding ChromaDB / DiskCache advisories. Existing adapter APIs remain for compatibility, but native CrewAI support is suspended. See [security policy](SECURITY.md). The [CrewAI source example](examples/02_crewai_guard.py) uses a mock tool and can patch an absent SDK; it is an illustration, not proof of a native CrewAI agent run. Native SDK checks are tracked in [CI](.github/workflows/ci.yml). Sector patterns such as [Singapore governance](examples/20_singapore_ai_governance.py) are repository examples, not modules under `regulated_ai_governance.examples`; follow each example's configuration and dependency requirements.
+For supported framework integration, install the corresponding extra. CrewAI is restored without ChromaDB (`crewai>=1.15.42,<1.16`, Python `<3.14`) after a clean `pip-audit` of 1.15.48. Legacy AutoGen stays quarantined because `microsoft/autogen` is archived; use the Microsoft Agent Framework extra. Google ADK 2.x is an install extra and uses the callback and plugin surfaces. See [security policy](SECURITY.md). Native SDK checks are tracked in [CI](.github/workflows/ci.yml). Sector patterns such as [Singapore governance](examples/20_singapore_ai_governance.py) are repository examples, not modules under `regulated_ai_governance.examples`; follow each example's configuration and dependency requirements.
 
 ---
 
@@ -136,7 +136,7 @@ For supported framework integration, install the corresponding extra. CrewAI and
 | 04 | `04_governance_audit_skill.py` | Audit | Audit record assembly + compliance reporting |
 | 05 | `05_healthcare_ai_governance.py` | Healthcare | HIPAA, FDA AI/ML Action Plan, ONC |
 | 06 | `06_manufacturing_ot_governance.py` | Manufacturing | IEC 62443 OT, ISA-95, safety integrity levels |
-| 07 | `07_government_ai_governance.py` | U.S. Government | NIST AI RMF, Executive Order 14110, FedRAMP |
+| 07 | `07_government_ai_governance.py` | U.S. Government | CMMC Level 2, FedRAMP Moderate, NIST SP 800-53. EO 14110 was rescinded on 20 January 2025 and is not a control in this example. |
 | 08 | `08_insurance_ai_governance.py` | Insurance | NAIC Model Law, FCRA §615, state insurance |
 | 09 | `09_finra_sec_governance.py` | U.S. Financial | FINRA, SEC, Reg BI, CCAR |
 | 10 | `10_eu_ai_act_governance.py` | European Union | EU AI Act Articles 9/10/12, Annex III |
@@ -144,7 +144,7 @@ For supported framework integration, install the corresponding extra. CrewAI and
 | 12 | `12_medtech_ai_governance.py` | MedTech | EU MDR, FDA 510(k), IEC 62304, HIPAA |
 | 13 | `13_financial_ai_governance.py` | EU Financial | MiFID II, PSD2, DORA Article 9/28 |
 | 14 | `14_insurance_ai_governance.py` | Insurance (extended) | Solvency II, ORSA, GDPR |
-| 15 | `15_public_sector_ai_governance.py` | Public Sector | NIST AI RMF, ISO 42001:2023, EO 14110 |
+| 15 | `15_public_sector_ai_governance.py` | Public Sector | OMB M-24-10, NIST AI RMF, Section 508. EO 14110 is recorded as rescinded (EO 14148, 20 January 2025) and does not deny a deployment. |
 | 16 | `16_eu_ai_act_governance.py` | EU AI Act (extended) | Full risk classification + conformity assessment |
 | 17 | `17_uk_ai_governance.py` | United Kingdom | UK GDPR Art.22, ICO AI Auditing, Equality Act, DSIT |
 | 18 | `18_canada_ai_governance.py` | Canada | AIDA Bill C-27, CPPA, OPC Guidelines, Québec Law 25 |
@@ -171,7 +171,7 @@ For supported framework integration, install the corresponding extra. CrewAI and
 
 **Agentic AI Security (OWASP 2026 + NIST + ISO + MITRE + CSA)**
 
-| 39 | `39_owasp_agentic_top10_governance.py` | OWASP Agentic AI Top 10 2026 | OWASPAgenticInjectionFilter (ASI01 goal hijack + ASI04 prompt injection defense), OWASPAgenticToolSafetyFilter (ASI02 tool misuse + ASI05 scope creep + ASI06 resource abuse), OWASPAgenticDataLeakageFilter (ASI03 memory poisoning + ASI07 insecure output handling), OWASPAgenticGovernanceFilter (ASI08 trust boundaries + ASI09 audit gaps + ASI10 unvalidated composition), 8 ecosystem wrappers (LangChain/CrewAI/AutoGen/SK/LlamaIndex/Haystack/DSPy/MAF) |
+| 39 | `39_owasp_agentic_top10_governance.py` | OWASP Agentic AI Top 10 2026 (December 2025) | ASI01 Agent Goal Hijack, ASI02 Tool Misuse, ASI03 Identity & Privilege Abuse, ASI04 Agentic Supply Chain, ASI06 Memory & Context Poisoning, ASI07 Insecure Inter-Agent Communication, ASI08 Cascading Failures, ASI09 Human-Agent Trust Exploitation. ASI05 and ASI10 have no dedicated check. Output scanning and audit logging are LOCAL-DLP and LOCAL-AUDIT, not ASI categories. |
 | 40 | `40_governance_framework_auditor.py` | Multi-Framework Governance Audit | Holistic governance gap-analysis — GovernanceFrameworkConfig (37 boolean controls), GovernanceFrameworkAuditor (37 controls spanning OWASP LLM Top 10 2025 (8), OWASP Agentic AI 2026 (4), NIST AI RMF + AI 600-1 (5), ISO/IEC 42001:2023 (9), MITRE ATLAS v5.1 (6), CSA ATF (5)), GovernanceAuditReport (scored 0–100, INITIAL/DEVELOPING/DEFINED/MANAGED/OPTIMIZING maturity, per-domain breakdown) |
 | 41 | `41_trilogy_security_audit.py` | Unified Enterprise AI Security Audit | TrilogyAuditOrchestrator — combines RAG + Agentic + Governance auditors into a single enterprise assessment: TrilogySystemProfile (35 fields across all 3 auditor dimensions), combined_score = RAG×0.35 + Agent×0.35 + Gov×0.30, combined_maturity = minimum of three (weakest link), 7 cross-module gap correlations (XG-001 injection mismatch → XG-007 HITL gap across layers), TrilogyAuditResult with box-formatted enterprise security report |
 
@@ -181,7 +181,7 @@ For supported framework integration, install the corresponding extra. CrewAI and
 
 | Jurisdiction | Regulations Covered | Example |
 |-------------|---------------------|---------|
-| **United States** | FERPA, HIPAA, GLBA, NIST AI RMF, EO 14110, FINRA, SEC, NAIC | 01, 05, 07–09, 15 |
+| **United States** | FERPA, HIPAA, GLBA, NIST AI RMF, FINRA, SEC, NAIC. EO 14110 was rescinded; EO 14365 does not preempt state law. | 01, 05, 07–09, 15 |
 | **European Union** | EU AI Act (Art. 9/10/12/14), GDPR Art. 22 ADM, MiFID II, PSD2, DORA, Solvency II | 10, 13, 14, 16 |
 | **United Kingdom** | UK GDPR Art. 22, ICO AI Auditing Framework 2022, Equality Act 2010 (s.19/s.149 PSED), DSIT AI Safety White Paper | 17 |
 | **Canada** | AIDA Bill C-27, CPPA (replacing PIPEDA), OPC Guidelines 2023, Québec Law 25 (Act 25) | 18 |
@@ -197,8 +197,8 @@ For supported framework integration, install the corresponding extra. CrewAI and
 | **Africa** | Kenya DPA 2019 (§25/§30/§31), Nigeria NDPA 2023 (§25/§34) + NITDA AI Policy §3.2, South Africa POPIA 2013 (§26/§71) + FSCA AI Guidance 2023, AU Data Policy Framework 2022 cross-border adequacy | 26 |
 | **Nordic / Scandinavia** | Sweden IMY AI Guidelines 2023 + SFS 2018:218, Denmark Datatilsynet AI Guidance 2023 + Act No. 502/2018, Finland TSV AI Guidelines 2023 + Data Protection Act 1050/2018, EEA intra-transfer adequacy | 28 |
 | **Eastern Europe (Poland, Czech Republic, Hungary)** | Poland UODO AI Guidelines 2023 + GDPR Act Dz.U. 2018 poz. 1000, Czech ÚOOÚ AI Guidance 2023 + Act 110/2019 Coll., Hungary NAIH AI Guidelines 2023 + Privacy Act CXII/2011, 30-jurisdiction EEA adequate set + SCC/BCR fallback | 29 |
-| **US State AI Laws (Colorado, Illinois, Virginia)** | Colorado AI Act 2024 SB 24-205 (impact assessment, human oversight, bias testing), Illinois BIPA 740 ILCS 14 (biometric consent, video interview AI), Virginia CDPA AI provisions §59.1-577/578/579 (sensitive data, automated profiling, high-risk AI), multi-state cross-border applicability matrix | 30 |
-| **EU AI Act — High-Risk Systems** | EU AI Act 2024/1689 Art. 5 prohibited practices, Annex III §1-8 high-risk categories, Arts. 9-15 technical requirements, Arts. 50/13 transparency, Arts. 51-55 GPAI/systemic risk; 8 ecosystem wrappers (LangChain/CrewAI/AutoGen/SK/LlamaIndex/Haystack/DSPy/MAF) | 31 |
+| **US State AI Laws (Colorado, Illinois, Virginia)** | Colorado SB26-189 replaced SB 24-205. Consequential-decision duties (point-of-interaction notice, 30-day adverse-outcome explanation, human review on request, 3-year retention) apply on or after 1 January 2027; see `regulations/colorado_admt.py`. Example 30's Colorado layer keeps the repealed SB 24-205 predicates and is marked superseded. Illinois BIPA and Virginia CDPA rows are unchanged. | 30 |
+| **EU AI Act — High-Risk Systems** | Regulation 2024/1689 as amended by Regulation (EU) 2026/1744. Article 5 prohibitions, including the 2 December 2026 intimate-material and CSAM entries. Annex III Chapter III duties apply from 2 December 2027; Annex I from 2 August 2028. Each obligation has `applies_from`. | 31 |
 
 ---
 
@@ -206,11 +206,11 @@ For supported framework integration, install the corresponding extra. CrewAI and
 
 | Framework | Adapter | Notes |
 |-----------|---------|-------|
-| CrewAI | `EnterpriseActionGuard` | Security quarantined; native support suspended |
-| LangChain | `GovernanceCallbackHandler` | `callbacks.on_retriever_end` |
+| CrewAI | `EnterpriseActionGuard` | Extra restored for 1.15.42–1.15.x on Python `<3.14`, without ChromaDB |
+| LangChain | `GovernanceCallbackHandler` and `GovernanceAgentMiddleware` | Callbacks remain on the `langchain` extra (`langchain-core`). `AgentMiddleware.wrap_tool_call` needs the separate `langchain` package (`>=1.2`) and returns a denial `ToolMessage`. |
 | LlamaIndex | `GovernedQueryEngine` | Policy checks around query execution |
-| Google ADK | `ADKPolicyGuard` | Selected callback checks validated with stubs; optional buffered BigQuery sink |
-| AutoGen | Legacy object wrapper/API retained | Security quarantined; native SDK install unsupported |
+| Google ADK | `ADKPolicyGuard` | `google-adk>=2.15.1`. Callbacks on `LlmAgent`, plus `as_adk_plugin` for `BasePlugin`. |
+| AutoGen | Legacy object wrapper/API retained | Deprecated. The repository is archived and the install extra stays quarantined. Use Microsoft Agent Framework. |
 | Semantic Kernel | `GovernedKernelPlugin` | SK Plugin interface |
 | Haystack 2.x | `GovernedHaystackComponent` | Related standalone filter: [`ferpa-haystack`](https://github.com/ashutoshrana/haystack-ferpa-filter) on PyPI |
 | DSPy | `GovernedDSPyModule`, `GovernedDSPyPipeline` | Legacy wrapper; native SDK support not qualified |

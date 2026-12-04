@@ -91,7 +91,7 @@ import json
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from regulated_ai_governance.agent_guard import GovernedActionGuard
@@ -205,7 +205,7 @@ class ComprehensiveAuditReport:
     framework_results: list[dict[str, Any]]
     audit_only_mode: bool = False
     report_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    timestamp_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp_utc: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     context: dict[str, Any] = field(default_factory=dict)
 
     def to_log_entry(self) -> str:

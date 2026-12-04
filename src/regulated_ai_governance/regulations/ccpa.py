@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from regulated_ai_governance.policy import ActionPolicy, EscalationRule
@@ -114,7 +114,7 @@ class CCPAConsumerRequest:
     request_type: str  # "know" | "delete" | "opt_out" | "correct"
     request_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     regulation: str = "CCPA"
-    requested_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    requested_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     categories_requested: list[str] = field(default_factory=list)
 
     @property
@@ -122,7 +122,7 @@ class CCPAConsumerRequest:
         """CCPA § 1798.130(a)(2): respond within 45 calendar days."""
         return datetime.fromtimestamp(
             self.requested_at.timestamp() + 45 * 86400,
-            tz=timezone.utc,
+            tz=UTC,
         )
 
     def to_request_dict(self) -> dict[str, Any]:
@@ -160,7 +160,7 @@ class CCPADataInventoryRecord:
     third_party_recipients: list[str]
     sold_or_shared: bool
     record_id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def to_disclosure_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable representation for consumer disclosure."""

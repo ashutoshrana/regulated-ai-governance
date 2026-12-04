@@ -109,6 +109,10 @@ class TestOWASPConstants:
             "ASI09": "Human-Agent Trust Exploitation",
             "ASI10": "Rogue Agents",
         }
+        titles = mod.OWASP_AGENTIC_TOP10_2026
+        assert titles["ASI07"] != "Human-Agent Trust Exploitation"
+        assert "audit" not in titles["ASI09"].lower()
+        assert titles["ASI09"] != "Insecure Inter-Agent Communication"
 
 
 # ===========================================================================

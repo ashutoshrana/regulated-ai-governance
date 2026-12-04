@@ -13,7 +13,14 @@ Usage:
 from __future__ import annotations
 
 import logging
+import warnings
 from typing import Any
+
+_AUTOGEN_DEPRECATION = (
+    "PolicyEnforcingAgent is deprecated. microsoft/autogen is archived and the autogen "
+    "install extra stays security-quarantined. Use "
+    "regulated_ai_governance.integrations.maf.PolicyMiddleware.as_native() with the maf extra."
+)
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +62,7 @@ class PolicyEnforcingAgent:
         blocked_reply: str = "[Response blocked by compliance policy]",
         regulation_citation: str = "FERPA 34 CFR § 99.3",
     ) -> None:
+        warnings.warn(_AUTOGEN_DEPRECATION, DeprecationWarning, stacklevel=2)
         _import_autogen()
         self._agent = agent
         self._policy = policy

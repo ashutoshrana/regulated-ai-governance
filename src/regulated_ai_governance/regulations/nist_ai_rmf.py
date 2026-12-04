@@ -42,14 +42,14 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 # ---------------------------------------------------------------------------
 # Enumerations
 # ---------------------------------------------------------------------------
 
 
-class NISTAIRMFFunction(str, Enum):
+class NISTAIRMFFunction(StrEnum):
     """The four core functions of the NIST AI Risk Management Framework 1.0."""
 
     GOVERN = "GOVERN"
@@ -58,7 +58,7 @@ class NISTAIRMFFunction(str, Enum):
     MANAGE = "MANAGE"
 
 
-class NISTAIRMFRiskCategory(str, Enum):
+class NISTAIRMFRiskCategory(StrEnum):
     """
     AI risk categories from NIST AI RMF 1.0 and NIST AI 600-1 GenAI Profile.
 

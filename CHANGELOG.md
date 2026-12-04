@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+Not a version bump and not a PyPI publication. The package version remains 0.47.1 until a release is cut.
+
+### Changed
+
+- Require Python 3.11 or newer. Python 3.10 ended on 1 October 2026. CI, ruff, and mypy no longer target 3.10.
+- EU AI Act obligations carry `applies_from` dates from Regulation (EU) 2026/1744: Annex III Chapter III duties from 2 December 2027, Annex I from 2 August 2028, and the new Article 5 intimate-material and CSAM prohibitions from 2 December 2026. `enforce_statutory_dates=True` follows those dates. The default preparatory gates are unchanged.
+- Example 15 records EO 14110 as rescinded on 20 January 2025 by EO 14148 and no longer denies a deployment for a missing EO 14110 control. NIST AI RMF stays. EO 14365 (11 December 2025) is noted as a DOJ challenge posture that does not preempt state law.
+- AutoGen wrappers emit `DeprecationWarning`. The install extra stays removed because `microsoft/autogen` is archived. Microsoft Agent Framework remains the supported path; the native skill job installs `agent-framework-core` 1.26.0.
+- Restore the CrewAI extra at `crewai>=1.15.42,<1.16` for Python `<3.14`, without ChromaDB, after `pip-audit` reported no known vulnerabilities for 1.15.48 on Python 3.12.3. Add a `google-adk>=2.15.1,<3` extra. `as_adk_plugin` wraps the existing callbacks in ADK `BasePlugin`.
+- HIPAA notes: the Security Rule NPRM (RIN 0945-AA22) is a Long-Term Action with final action projected for July 2027 and is not a mandatory control. The 19 November 2026 Privacy Rule is effective 19 January 2027 with compliance on 19 July 2027, including a 15-calendar-day access deadline from that compliance date.
+- OWASP LLM Top 10 2026 identifiers (published 3 August 2026) sit beside the existing 2025 identifiers.
+- Correct remaining Agentic Top 10 titles against the December 2025 list. ASI07 is Insecure Inter-Agent Communication, ASI08 is Cascading Failures, and ASI09 is Human-Agent Trust Exploitation. Example 40 keeps its config field names and `GOV-OASI-*` ids. New ADK tool-audit records store `LOCAL-AUDIT` instead of `ASI-09`.
+
+### Added
+
+- `regulations/colorado_admt.py`: SB26-189 metadata checks for consequential decisions on or after 1 January 2027 (point-of-interaction notice, 30-day plain-language explanation after an adverse outcome, human review on request, 3-year retention). Rules adopted on 19 November 2026 are not encoded; they were not yet final.
+- `GovernanceAgentMiddleware` for LangChain 1.x `wrap_tool_call` / `before_model`. A denial is a `ToolMessage`. The `langchain` extra still installs `langchain-core` only; the middleware needs the `langchain` package.
+- `regulations/timeline.py`: shared dates, status as of 3 December 2026.
+
 ## [0.47.1] — 2026-11-13
 
 Documentation and example-attribution correction release; core runtime policy behavior is unchanged.

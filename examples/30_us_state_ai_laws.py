@@ -9,9 +9,16 @@ statute, consuming a plain ``dict`` document representation.
 Demonstrates a multi-layer governance framework where four independent
 state-law filters enforce distinct requirements:
 
-    Layer 1  — Colorado (ColoradoSB205Filter):
+    Layer 1  — Colorado (ColoradoSB205Filter), historical:
 
-               Colorado AI Act 2024 (SB 24-205, effective Feb 1, 2026) +
+               Senate Bill 26-189 (signed 14 May 2026) repealed and reenacted
+               the SB 24-205 provisions. This filter keeps the repealed
+               predicates for existing callers. Current consequential-decision
+               checks are ``regulations.colorado_admt`` and apply on or after
+               1 January 2027. Do not treat this layer as the current statute.
+
+               Colorado AI Act 2024 (SB 24-205, formerly described as effective
+               Feb 1, 2026) +
                Colorado Privacy Act AI provisions (CRS §6-1-1306):
                CRS §6-1-1702 — high-risk AI systems require an algorithmic
                    impact assessment before deployment;
@@ -117,12 +124,16 @@ class FilterResult:
 @dataclass(frozen=True)
 class ColoradoSB205Filter:
     """
-    Layer 1: Colorado AI Act 2024 (SB 24-205) + Colorado Privacy Act AI
-    provisions (CRS §6-1-1306).
+    Historical reconstruction of Colorado SB 24-205.
 
-    The Colorado AI Act 2024 (Senate Bill 24-205, effective February 1, 2026)
-    establishes comprehensive requirements for developers and deployers of
-    high-risk AI systems affecting Colorado consumers.  The Colorado Privacy
+    SB26-189 (signed 14 May 2026) repealed and reenacted those provisions.
+    ``SUPERSEDED_BY`` records the replacement. Denial predicates below are the
+    repealed control set, kept so existing callers keep the same decisions.
+    They are not the current ADMT duties. Use
+    ``regulated_ai_governance.regulations.colorado_admt`` for consequential
+    decisions on or after 1 January 2027.
+
+    The Colorado Privacy
     Act (CPA) adds supplemental AI-specific obligations for automated
     decisions.  Four principal controls apply:
 
@@ -146,6 +157,7 @@ class ColoradoSB205Filter:
     """
 
     FILTER_NAME: str = "COLORADO_SB205_FILTER"
+    SUPERSEDED_BY: str = "SB26-189"
 
     def filter(self, doc: dict[str, Any]) -> FilterResult:
         # CRS §6-1-1702 — high-risk AI without impact assessment: denied

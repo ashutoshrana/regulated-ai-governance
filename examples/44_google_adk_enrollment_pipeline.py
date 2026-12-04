@@ -143,7 +143,7 @@ def schedule_callback(
 
     Args:
         preferred_time:  ISO 8601 datetime or relative ("tomorrow morning")
-        phone_number:    Lead phone number (masked in audit log via ASI-09)
+        phone_number:    Lead phone number (masked in the LOCAL-AUDIT log; not ASI09)
         channel:         "voice" | "sms"
     """
     masked = f"***-***-{phone_number[-4:]}" if len(phone_number) >= 4 else "****"
