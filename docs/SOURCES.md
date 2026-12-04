@@ -20,7 +20,7 @@ security audit of every regulation module.
 | HIPAA Privacy Rule final rule 2026-23429 | Effective 19 January 2027; compliance 19 July 2027; access deadline 15 calendar days from the compliance date | Federal Register | `access_deadline_days`; existing action policies unchanged |
 | HIPAA Security Rule RIN 0945-AA22 | NPRM 6 January 2025; Long-Term Action; final action projected July 2027 | reginfo.gov | `security_rule_nprm_is_mandatory()` is false |
 | OWASP LLM Top 10 2026 | 3 August 2026 | genai.owasp.org resource page | 2026 enum plus 2025 identifier crosswalk |
-| Python 3.10 end of life | 1 October 2026 | Python Insider, 3.10.22 final release | `requires-python` is `>=3.11` in this tree; version is still 0.47.1 |
+| Python 3.10 end of life | 1 October 2026 | Python Insider, 3.10.22 final release | `requires-python` is `>=3.11` in version 0.48.0 |
 
 | Material | Primary source | Use and limits |
 |---|---|---|

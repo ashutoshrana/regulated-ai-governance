@@ -1,10 +1,10 @@
 # Migration notes
 
-## Unreleased: Python 3.11 floor
+## 0.48.0: Python 3.11 floor
 
-Python 3.10 reached end of life on 1 October 2026 (final release 3.10.22). The next release of this package requires Python 3.11 or newer. The 3.10 CI cell, the 3.10 classifier, and the ruff/mypy 3.10 targets are removed. Extras no longer carry a `python_version >= '3.10'` marker because the package floor is already 3.11. Published 0.47.1 still declares 3.10; this change is not a new PyPI release.
+Python 3.10 reached end of life on 1 October 2026 (final release 3.10.22). Version 0.48.0 and later require Python 3.11 or newer. The 3.10 CI cell, the 3.10 classifier, and the ruff/mypy 3.10 targets are removed. Extras no longer carry a `python_version >= '3.10'` marker because the package floor is already 3.11. Published 0.47.1 and earlier still declare 3.10.
 
-## Unreleased: EU AI Act dates and rescinded EO 14110
+## 0.48.0: EU AI Act dates and rescinded EO 14110
 
 `EUAIActObligation.applies_from` follows Regulation (EU) 2026/1744. Annex III Chapter III duties apply from 2 December 2027 and Annex I from 2 August 2028. New Article 5 action names for non-consensual intimate material and child sexual abuse material apply from 2 December 2026 and are included in the factory deny lists once that date has passed. `enforce_statutory_dates=True` skips Chapter III gates before the annex date. The default remains the previous preparatory gates.
 
@@ -12,13 +12,13 @@ Example 15 no longer denies a deployment because an EO 14110 control is missing.
 
 AutoGen wrappers emit `DeprecationWarning`. The install extra stays removed. Microsoft Agent Framework `PolicyMiddleware.as_native()` is the supported path. The native skill job installs `agent-framework-core==1.26.0`.
 
-## CrewAI extra restored (unreleased)
+## CrewAI extra restored (0.48.0)
 
 The 0.46.0 quarantine removed the CrewAI extra because the SDK graph installed ChromaDB. CrewAI 1.15.42 made ChromaDB optional. This tree restores `crewai>=1.15.42,<1.16` for Python `<3.14` and puts it back in `all`, without the `chromadb` extra. A 3 December 2026 `pip-audit` of crewai 1.15.48 on Python 3.12.3 reported no known vulnerabilities. Do not add `crewai[chromadb]`. The Semantic Kernel extra still requires Werkzeug>=3.1.9.
 
 ## CrewAI security quarantine (0.46.0)
 
-Historical note: the CrewAI extra was removed from package metadata and `[all]` in 0.46.0 because that SDK graph brought unresolved ChromaDB advisories. The unreleased restoration above supersedes that removal for CrewAI 1.15.42 and later without ChromaDB. The Semantic Kernel extra separately requires Werkzeug>=3.1.9 to exclude its affected transitive versions.
+Historical note: the CrewAI extra was removed from package metadata and `[all]` in 0.46.0 because that SDK graph brought unresolved ChromaDB advisories. The restoration above supersedes that removal for CrewAI 1.15.42 and later without ChromaDB. The Semantic Kernel extra separately requires Werkzeug>=3.1.9 to exclude its affected transitive versions.
 
 ## Python support by installation path
 
@@ -65,7 +65,7 @@ on `DENIED`. Explicitly stop and route `REQUIRES_HUMAN_REVIEW` before executing
 an action. These duck-typed examples are not qualified SDK integrations or a
 production security boundary. See [scope](docs/agentic-security-trends-2026.md).
 
-## Google ADK BigQuery audit delivery (unreleased)
+## Google ADK BigQuery audit delivery (0.48.0)
 
 `BigQueryAuditSink.flush()` and `write()` when it triggers a flush can now
 raise `BigQueryAuditDeliveryError` for indexed row rejections or an unusable

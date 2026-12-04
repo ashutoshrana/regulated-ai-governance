@@ -65,16 +65,16 @@ GovernanceOrchestrator.evaluate(context, document)
 ## Installation
 
 ```bash
-pip install 'regulated-ai-governance>=0.47.1'
+pip install 'regulated-ai-governance>=0.48.0'
 ```
 
 With AI framework extras:
 
 ```bash
-pip install 'regulated-ai-governance[langchain]>=0.47.1'
-pip install 'regulated-ai-governance[llama-index]>=0.47.1'
-pip install 'regulated-ai-governance[semantic-kernel]>=0.47.1'
-pip install 'regulated-ai-governance[haystack]>=0.47.1'
+pip install 'regulated-ai-governance[langchain]>=0.48.0'
+pip install 'regulated-ai-governance[llama-index]>=0.48.0'
+pip install 'regulated-ai-governance[semantic-kernel]>=0.48.0'
+pip install 'regulated-ai-governance[haystack]>=0.48.0'
 ```
 
 ---
@@ -82,7 +82,7 @@ pip install 'regulated-ai-governance[haystack]>=0.47.1'
 The `all` installation requires Python 3.11+ and includes the restored CrewAI and Google ADK extras. It does not install ChromaDB or legacy AutoGen. CrewAI's extra is limited to Python `<3.14`. Use the release floor to prevent backtracking to an older package with different support/security contracts:
 
 ```bash
-pip install 'regulated-ai-governance[all]>=0.47.1'
+pip install 'regulated-ai-governance[all]>=0.48.0'
 ```
 
 **Python support:** Python 3.11 or newer. Python 3.10 reached end of life on 1 October 2026. See [migration notes](MIGRATION.md).
@@ -322,7 +322,7 @@ Read [CONTRIBUTING.md](./CONTRIBUTING.md) and [GOVERNANCE.md](./GOVERNANCE.md). 
   author  = {Rana, Ashutosh},
   title   = {regulated-ai-governance: Policy enforcement for AI agents in regulated environments},
   year    = {2026},
-  version = {0.47.1},
+  version = {0.48.0},
   url     = {https://github.com/ashutoshrana/regulated-ai-governance},
   license = {MIT}
 }

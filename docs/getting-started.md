@@ -5,7 +5,7 @@ Start with a local action-policy test. It needs no model, SDK, credentials, or r
 ## 1. Install
 
 ```bash
-python -m pip install 'regulated-ai-governance>=0.47.1'
+python -m pip install 'regulated-ai-governance>=0.48.0'
 ```
 
 Core requires Python 3.11 or later. Python 3.10 is end of life. For optional framework integrations, check the

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Not a version bump and not a PyPI publication. The package version remains 0.47.1 until a release is cut.
+## [0.48.0] — 2026-12-04
 
 ### Changed
 
